@@ -166,6 +166,51 @@ describe('AdminDashboard', () => {
     expect(host.textContent).not.toContain('Active view: Draft profiles')
   })
 
+  it('puts all awaiting approvals above onboarding even when directory filters exclude them', async () => {
+    const review: Client = { ...clients[0], id: 'review-1', name: 'Review Person', status: 'Review', profileUrl: '/review-person', joinedAt: daysAgo(120), completedProfile: true }
+    await act(async () => root.render(<AdminDashboard clients={[...clients, review, { ...clients[0], id: 'live-1', status: 'Live' }]} actions={actions} />))
+    await act(async () => setValue(host.querySelector<HTMLInputElement>('[aria-label="Search clients"]')!, 'Nobody'))
+    const queue = host.querySelector<HTMLElement>('[aria-labelledby="approval-queue-title"]')
+    expect(queue).not.toBeNull()
+    expect(queue!.textContent).toContain('Review Person')
+    expect(queue!.textContent).toContain('/review-person')
+    expect(queue!.querySelectorAll('li')).toHaveLength(1)
+    expect(queue!.querySelector('a')?.getAttribute('href')).toBe('/admin/clients/review-1/preview')
+    const onboarding = host.querySelector('[aria-labelledby="onboard-title"]')!
+    expect(queue!.compareDocumentPosition(onboarding) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('prevents repeated approval clicks, retains failures, and removes the row only after server data says live', async () => {
+    const review: Client = { ...clients[0], status: 'Review', completedProfile: true }
+    let rejectApproval!: (error: Error) => void
+    const onPublish = vi.fn(() => new Promise<void>((_resolve, reject) => { rejectApproval = reject }))
+    await act(async () => root.render(<AdminDashboard clients={[review]} actions={{ ...actions, onPublish }} />))
+    const queue = () => host.querySelector<HTMLElement>('[aria-labelledby="approval-queue-title"]')!
+    const approve = () => queue().querySelector<HTMLButtonElement>('button')!
+    await act(async () => approve().click())
+    expect(approve().disabled).toBe(true)
+    await act(async () => approve().click())
+    expect(onPublish).toHaveBeenCalledTimes(1)
+    await act(async () => rejectApproval(new Error('offline')))
+    expect(queue().querySelector('[role="alert"]')?.textContent).toContain('could not be approved')
+    expect(queue().textContent).toContain('Ada Lovelace')
+    expect(approve().disabled).toBe(false)
+    await act(async () => root.render(<AdminDashboard clients={[{ ...review, status: 'Live' }]} actions={actions} />))
+    expect(queue().querySelectorAll('li')).toHaveLength(0)
+    expect(queue().textContent).toContain('No profiles awaiting approval')
+  })
+
+  it('deduplicates approval requests made from the queue and directory at the same time', async () => {
+    const review: Client = { ...clients[0], status: 'Review', completedProfile: true }
+    let complete!: () => void
+    const onPublish = vi.fn(() => new Promise<void>((resolve) => { complete = resolve }))
+    await act(async () => root.render(<AdminDashboard clients={[review]} actions={{ ...actions, onPublish }} />))
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Approve & make live: Ada Lovelace"]')!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Approve and publish Ada Lovelace"]')!.click())
+    expect(onPublish).toHaveBeenCalledTimes(1)
+    await act(async () => complete())
+  })
+
   it('overrides the app-wide narrow main rule so the desktop dashboard can use its grid width', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
 
