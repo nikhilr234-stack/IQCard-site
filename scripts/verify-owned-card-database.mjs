@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite'
 
 const db = new PGlite()
 const migration = await readFile(new URL('../supabase/migrations/20261202070036_create_owned_card_inventory_and_profile_guards.sql', import.meta.url), 'utf8')
+const repair = await readFile(new URL('../supabase/migrations/20261202090000_repair_owned_card_collection_security_and_gifts.sql', import.meta.url), 'utf8')
 await db.exec(`
   create role anon;
   create role authenticated;
@@ -46,6 +47,7 @@ await db.exec(`
 `)
 
 await db.exec(migration)
+await db.exec(repair)
 
 const saved = await db.query("select design_id from public.saved_card_designs where owner_id='11111111-1111-4111-8111-111111111111' order by design_id")
 assert.deepEqual(saved.rows.map(row => row.design_id), ['IQD-ABC123', 'IQD-DEF456'])
@@ -69,5 +71,6 @@ assert.equal(claim.rows[0].status, 'claimed')
 assert.equal((await db.query("select count(*)::int as n from public.saved_card_designs where owner_id='11111111-1111-4111-8111-111111111111' and design_id='IQD-GHI789'")).rows[0].n, 1)
 
 assert.equal((await db.query("select has_table_privilege('anon','public.saved_card_designs','select') as ok")).rows[0].ok, false)
+assert.equal((await db.query("select count(*)::int as n from pg_policies where schemaname='public' and tablename in ('saved_card_designs','physical_cards')")).rows[0].n, 2)
 console.log('PASS: saved-design backfill, paid-card backfill, gifted-card tracking, repeated purchases, fulfillment sync, profile approval preservation, and anonymous read denial.')
 await db.close()

@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const migration = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261202070036_create_owned_card_inventory_and_profile_guards.sql'), 'utf8')
+const repair = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261202090000_repair_owned_card_collection_security_and_gifts.sql'), 'utf8')
 
 describe('owned card inventory migration', () => {
   it('stores multiple designs and physical cards per owner with owner-scoped read policies', () => {
@@ -33,5 +34,12 @@ describe('owned card inventory migration', () => {
     expect(migration).toContain('create or replace function public.claim_registration_intent')
     expect(migration).toContain('insert into public.saved_card_designs(owner_id, design_id, payload)')
     expect(migration).toContain("grant execute on function public.claim_registration_intent(text, uuid, text) to service_role")
+  })
+
+  it('repairs a table-only Preview migration with owner policies and gift-claim inventory', () => {
+    expect(repair).toContain('owners read their saved card designs')
+    expect(repair).toContain('owners read their physical cards')
+    expect(repair).toContain('sync_gift_claim_physical_card')
+    expect(repair).toContain('insert into public.saved_card_designs(owner_id, design_id, payload)')
   })
 })
