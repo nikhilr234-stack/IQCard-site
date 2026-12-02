@@ -1,3 +1,4 @@
+import { uploadProfilePhoto } from '@/app/actions/profile-photo'
 import { revalidatePath } from 'next/cache'
 import { requireAuthenticatedAccount } from '@/lib/auth/account'
 import { completeOnboardingStep } from '@/lib/onboarding/progress'
@@ -17,6 +18,11 @@ export function createOnboardingActionServices(): OnboardingActionServices {
         if (error.code === '23505' && typeof values.slug === 'string') throw Object.assign(new Error('Address already taken'), { code: '23505' })
         throw new Error('Unable to update profile')
       }
+    },
+    async uploadPhoto(file) {
+      const form = new FormData()
+      form.set('photo', file)
+      await uploadProfilePhoto(form)
     },
     async replaceLinks(_ownerId, links: LinkInput[]) {
       const supabase = await createServerClient()

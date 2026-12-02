@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useState } from 'react'
 import {
@@ -37,8 +38,8 @@ const stepCopy: Record<OnboardingStep, { eyebrow: string; title: string; lead: s
   contact: { eyebrow: '02 · CONTACT', title: 'Choose how people reach you.', lead: 'Everything here is optional and private unless you explicitly make it visible.' },
   content: { eyebrow: '03 · CONTENT', title: 'Give people somewhere useful to go.', lead: 'Add complete links now, or leave this step empty and return later.' },
   address: { eyebrow: '04 · ADDRESS', title: 'Choose your public address.', lead: 'This is the short IQ Card URL you can share everywhere.' },
-  preview: { eyebrow: '05 · PREVIEW', title: 'See it before anyone else does.', lead: 'This draft remains private until IQ Card approves it.' },
-  publish: { eyebrow: '06 · REVIEW', title: 'Send it for review.', lead: 'Your profile will stay private until IQ Card approves it.' },
+  preview: { eyebrow: '05 · PREVIEW', title: 'Your profile, coming to life.', lead: 'Take a look at your profile before sending it for review.' },
+  publish: { eyebrow: '06 · REVIEW', title: 'One last look.', lead: 'You are almost ready to share your world.' },
 }
 
 function ErrorText({ id, message }: { id: string; message?: string }) {
@@ -56,16 +57,18 @@ export function OnboardingWizard({ step, profile, verifiedEmail, designId, siteU
   const displayUrl = publicProfileUrl(siteUrl, profile.slug).replace(/^https?:\/\//, '')
   const addressPrefix = `${new URL(siteUrl).host}/`
   const [state, formAction, pending] = useActionState(actions[step], initialState)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
   const [address, setAddress] = useState(profile.slug)
-  const [addressCheck, setAddressCheck] = useState<{ normalized: string; available: boolean | null; suggestions: string[] } | null>(null)
-  const [addressError, setAddressError] = useState(false)
+  const [addressCheckResult, setAddressCheckResult] = useState<{ address: string; result: { normalized: string; available: boolean | null; suggestions: string[] } } | null>(null)
+  const [addressErrorFor, setAddressErrorFor] = useState<string | null>(null)
+  const addressCheck = addressCheckResult?.address === address ? addressCheckResult.result : null
+  const addressError = addressErrorFor === address
   useEffect(() => {
     if (step !== 'address') return
     let active = true
-    setAddressCheck(null)
-    setAddressError(false)
     const timer = setTimeout(() => {
-      checkAddressOptions(address).then((result) => { if (active) setAddressCheck(result) }).catch(() => { if (active) setAddressError(true) })
+      checkAddressOptions(address).then((result) => { if (active) setAddressCheckResult({ address, result }) }).catch(() => { if (active) setAddressErrorFor(address) })
     }, 350)
     return () => { active = false; clearTimeout(timer) }
   }, [address, step])
@@ -88,17 +91,27 @@ export function OnboardingWizard({ step, profile, verifiedEmail, designId, siteU
   const updateLink = (linkIndex: number, key: 'label' | 'url', value: string) => setLinks((current) => current.map((link, currentIndex) => currentIndex === linkIndex ? { ...link, [key]: value } : link))
   const removeLink = (linkIndex: number) => setLinks((current) => current.filter((_, currentIndex) => currentIndex !== linkIndex))
 
-  return <section className="onboarding-stage" aria-labelledby="onboarding-title">
+  return <section className="onboarding-stage" data-step={step} aria-labelledby="onboarding-title">
     <div className="onboarding-copy">
       <p>{copy.eyebrow}</p><h1 id="onboarding-title">{copy.title}</h1><span>{copy.lead}</span>
-      <div className="onboarding-card-note"><i /><div><strong>Your saved card design is connected.</strong><small>{designId ? `${designId} · ` : ''}The saved design stays unchanged while you finish your profile.</small></div></div>
+      <div className="onboarding-card-note"><i /><div><strong>Your card is connected</strong><small>Your saved design stays with you as you create your profile.</small></div></div>
     </div>
 
     <form action={formAction} className="onboarding-form" noValidate>
       {step === 'identity' && <>
         <div className="onboarding-grid">
-          <label htmlFor="onboarding-first-name"><span>First name <em>Required</em></span><input id="onboarding-first-name" name="firstName" defaultValue={firstName} required aria-invalid={Boolean(state.fieldErrors.firstName)} aria-describedby="firstName-error" /><ErrorText id="firstName-error" message={state.fieldErrors.firstName} /></label>
-          <label htmlFor="onboarding-last-name"><span>Last name <em>Required</em></span><input id="onboarding-last-name" name="lastName" defaultValue={lastName} required aria-invalid={Boolean(state.fieldErrors.lastName)} aria-describedby="lastName-error" /><ErrorText id="lastName-error" message={state.fieldErrors.lastName} /></label>
+          <div className="onboarding-photo-field wide">
+            <label htmlFor="onboarding-photo"><span>Profile photo <small>Optional</small></span></label>
+            {(photoPreview || profile.photo_url) ? <Image src={photoPreview || profile.photo_url!} alt="Your profile photo" width={80} height={80} unoptimized className="onboarding-photo-preview" /> : null}
+            <input id="onboarding-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-invalid={Boolean(state.fieldErrors.photo)} aria-describedby="photo-help photo-error" onChange={event => {
+              const file = event.target.files?.[0]
+              setPhotoPreview(file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ? URL.createObjectURL(file) : null)
+            }} />
+            <small id="photo-help">JPEG, PNG or WebP · up to 5 MB. Choose a portrait, or add one later.</small>
+            <ErrorText id="photo-error" message={state.fieldErrors.photo} />
+          </div>
+          <label htmlFor="onboarding-first-name"><span>First name <em>Required</em></span><input id="onboarding-first-name" name="firstName" autoComplete="given-name" defaultValue={firstName} required aria-invalid={Boolean(state.fieldErrors.firstName)} aria-describedby="firstName-error" /><ErrorText id="firstName-error" message={state.fieldErrors.firstName} /></label>
+          <label htmlFor="onboarding-last-name"><span>Last name <em>Required</em></span><input id="onboarding-last-name" name="lastName" autoComplete="family-name" defaultValue={lastName} required aria-invalid={Boolean(state.fieldErrors.lastName)} aria-describedby="lastName-error" /><ErrorText id="lastName-error" message={state.fieldErrors.lastName} /></label>
           <label className="wide" htmlFor="onboarding-headline"><span>Role or title <small>Optional</small></span><input id="onboarding-headline" name="headline" defaultValue={profile.headline} aria-invalid={Boolean(state.fieldErrors.headline)} aria-describedby="headline-error" /><ErrorText id="headline-error" message={state.fieldErrors.headline} /></label>
           <label className="wide" htmlFor="onboarding-bio"><span>Short biography <small>Optional</small></span><textarea id="onboarding-bio" name="bio" defaultValue={profile.bio} rows={5} aria-invalid={Boolean(state.fieldErrors.bio)} aria-describedby="bio-error" /><ErrorText id="bio-error" message={state.fieldErrors.bio} /></label>
         </div>
@@ -146,9 +159,18 @@ export function OnboardingWizard({ step, profile, verifiedEmail, designId, siteU
         {addressCheck?.suggestions.length ? <div className="onboarding-suggestions"><span>Available ideas</span><div>{addressCheck.suggestions.map((slug) => <button type="button" key={slug} onClick={() => setAddress(slug)}>{addressPrefix}{slug}</button>)}</div><small>Availability is confirmed when you save.</small></div> : null}
       </div>}
 
-      {step === 'preview' && <div className="onboarding-preview onboarding-preview-real"><p>Private preview · this is your actual profile layout</p><p>{displayUrl}</p><PublicProfile profile={profile} presentation={presentation} preview /></div>}
+      {step === 'preview' && <div className="onboarding-preview-panel">
+        <div className="onboarding-panel-head"><div><strong>Your profile</strong><p>Private preview · this is your actual profile layout</p></div><span>Preview</span></div>
+        <div className="onboarding-device-stage"><div className="onboarding-device"><div className="onboarding-device-screen digital-profile-phone-screen"><PublicProfile profile={profile} presentation={presentation} preview /></div></div></div>
+        <div className="onboarding-preview-caption"><span>Your profile address</span><strong>{displayUrl}</strong><p>Scroll inside the preview to explore your profile. This draft remains private until IQ Card approves it.</p></div>
+      </div>}
 
-      {step === 'publish' && <div className="onboarding-publish"><div><span>PRIVATE UNTIL APPROVED</span><strong>Your profile is ready for Nikki to review.</strong><p>We’ll send it to the IQ Card admin queue. Your profile at {displayUrl} will remain private until it is approved.</p><small>Only IQ Card can publish</small></div><ErrorText id="publish-name-error" message={state.fieldErrors.fullName} /><ErrorText id="publish-email-error" message={state.fieldErrors.verifiedEmail} /><ErrorText id="publish-slug-error" message={state.fieldErrors.slug} /></div>}
+      {step === 'publish' && <div className="onboarding-review">
+        <div className="onboarding-review-heading"><span>READY FOR REVIEW</span><h2>Everything in one place.</h2><p>We’ll review your profile before it goes live. You can continue to make it yours later.</p></div>
+        <dl><div><dt>Name</dt><dd>{profile.full_name}</dd></div><div><dt>Profile address</dt><dd>{displayUrl}</dd></div><div><dt>Visibility</dt><dd>Private until approved</dd></div></dl>
+        <div className="onboarding-review-note"><strong>What happens next?</strong><p>Submit your profile to the IQ Card admin queue. Only IQ Card can publish it after review.</p></div>
+        <ErrorText id="publish-name-error" message={state.fieldErrors.fullName} /><ErrorText id="publish-email-error" message={state.fieldErrors.verifiedEmail} /><ErrorText id="publish-slug-error" message={state.fieldErrors.slug} />
+      </div>}
 
       {state.formError && <p className="onboarding-form-error" role="alert" aria-live="polite">{state.formError}</p>}
       <footer className="onboarding-actions">
