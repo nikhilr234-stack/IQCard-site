@@ -1,9 +1,8 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
-import { getLatestCheckoutHandoff } from '@/lib/checkout/repository'
 import { selectExactSavedCardDesign } from '@/lib/dashboard/saved-card'
-import { getLatestClaimedRegistrationIntent } from '@/lib/registration/repository'
+import { getSavedCardDesign, listSavedCardDesigns } from '@/lib/cards/repository'
 import { getOrderCheckoutConfig } from '@/lib/orders/checkout-config'
 import { getOrderForOwner } from '@/lib/orders/repository'
 import { CheckoutForm } from './checkout-form'
@@ -11,12 +10,14 @@ import styles from './checkout-shell.module.css'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { searchParams: Promise<{ order?: string | string[] }> }
+type Props = { searchParams: Promise<{ order?: string | string[]; design?: string | string[] }> }
 
 export default async function PaidCardCheckoutPage({ searchParams }: Props) {
   const query = await searchParams
   const orderId = typeof query.order === 'string' ? query.order : null
+  const designId = typeof query.design === 'string' ? query.design : null
   if (query.order !== undefined && (!orderId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId))) notFound()
+  if (query.design !== undefined && (!designId || !/^IQD-[A-Za-z0-9]{6,32}$/.test(designId))) notFound()
   const account = await getVerifiedCurrentAccount()
   if (!account) redirect(`/login?next=${encodeURIComponent(`/dashboard/orders/checkout${orderId ? `?order=${orderId}` : ''}`)}`)
   const existing = orderId ? await getOrderForOwner(orderId, account.id) : null
@@ -24,14 +25,13 @@ export default async function PaidCardCheckoutPage({ searchParams }: Props) {
   if (existing && !['pending', 'failed'].includes(existing.payment_status)) redirect(`/dashboard/orders/${existing.id}`)
   let saved
   if (existing) saved = selectExactSavedCardDesign({ design_id: existing.design_id, payload: existing.card_snapshot })
-  else {
-    const [registration, handoff] = await Promise.all([
-      getLatestClaimedRegistrationIntent(account.id), getLatestCheckoutHandoff(account.id),
-    ])
-    saved = selectExactSavedCardDesign(
-      registration ? { design_id: registration.design_id, payload: registration.design_payload } : null,
-      handoff ? { design_id: handoff.design_id, payload: handoff.payload } : null,
-    )
+  else if (designId) {
+    saved = selectExactSavedCardDesign(await getSavedCardDesign(account.id, designId))
+    if (!saved) notFound()
+  } else {
+    const designs = await listSavedCardDesigns(account.id)
+    if (designs.length > 1) redirect('/dashboard/cards?select=1')
+    saved = selectExactSavedCardDesign(designs[0] ?? null)
   }
   const availability = getOrderCheckoutConfig()
 

@@ -8,6 +8,7 @@ const dependencies = vi.hoisted(() => ({
   getOwnProfilePresentation: vi.fn(),
   getLatestCheckoutHandoff: vi.fn(),
   getPublicEnv: vi.fn(),
+  listSavedCardDesigns: vi.fn(),
 }))
 
 vi.mock('@/lib/auth/account', () => ({ requireAuthenticatedAccount: dependencies.requireAuthenticatedAccount }))
@@ -19,6 +20,7 @@ vi.mock('@/lib/linkedin', async (loadOriginal) => {
   return { ...original, isLinkedInImportConfigured: () => true }
 })
 vi.mock('@/lib/env', () => ({ getPublicEnv: dependencies.getPublicEnv }))
+vi.mock('@/lib/cards/repository', () => ({ listSavedCardDesigns: dependencies.listSavedCardDesigns }))
 
 import DashboardPage from './page'
 
@@ -47,6 +49,7 @@ describe('dashboard LinkedIn import feedback', () => {
     })
     dependencies.getLatestCheckoutHandoff.mockResolvedValue(null)
     dependencies.getPublicEnv.mockReturnValue({ siteUrl: 'https://iqcard.in' })
+    dependencies.listSavedCardDesigns.mockResolvedValue([])
   })
 
   it.each([

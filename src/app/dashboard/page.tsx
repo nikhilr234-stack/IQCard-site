@@ -10,6 +10,7 @@ import { isOnboardingV2Enabled } from '@/lib/features'
 import { getLatestClaimedRegistrationIntent } from '@/lib/registration/repository'
 import { selectExactSavedCardDesign } from '@/lib/dashboard/saved-card'
 import { getPublicEnv } from '@/lib/env'
+import { listSavedCardDesigns } from '@/lib/cards/repository'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,14 +42,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const feedback = parseLinkedInFeedback(query.linkedin)
   const account = await requireAuthenticatedAccount()
   const registrationV2 = isOnboardingV2Enabled()
-  const [registration, legacyDesign] = await Promise.all([
+  const [registration, legacyDesign, savedDesigns] = await Promise.all([
     registrationV2 ? getLatestClaimedRegistrationIntent(account.id) : Promise.resolve(null),
     getLatestCheckoutHandoff(account.id),
+    listSavedCardDesigns(account.id),
   ])
-  const savedDesign = selectExactSavedCardDesign(
-    registration ? { design_id: registration.design_id, payload: registration.design_payload } : null,
-    legacyDesign,
-  )
+  const savedDesign = savedDesigns.find((design) => selectExactSavedCardDesign(design))
+    ?? selectExactSavedCardDesign(registration ? { design_id: registration.design_id, payload: registration.design_payload } : null, legacyDesign)
   const preferredName = registration
     ? `${registration.first_name} ${registration.last_name}`
     : handoffIdentityName(legacyDesign?.payload)

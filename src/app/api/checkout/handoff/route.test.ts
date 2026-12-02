@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   signInWithOtp: vi.fn(),
   checkRegistrationRateLimit: vi.fn(),
   logRegistrationEvent: vi.fn(),
+  verifiedAccount: vi.fn(),
+  saveOwnedCardDesign: vi.fn(),
   onboardingV2: true,
 }))
 
@@ -14,6 +16,8 @@ vi.mock('@/lib/registration/repository', () => ({ createRegistrationIntent: mock
 vi.mock('@/lib/features', () => ({ isOnboardingV2Enabled: () => mocks.onboardingV2 }))
 vi.mock('@/lib/registration/rate-limit', () => ({ checkRegistrationRateLimit: mocks.checkRegistrationRateLimit }))
 vi.mock('@/lib/registration/observability', () => ({ logRegistrationEvent: mocks.logRegistrationEvent }))
+vi.mock('@/lib/auth/account', () => ({ getVerifiedCurrentAccount: mocks.verifiedAccount }))
+vi.mock('@/lib/cards/repository', () => ({ saveOwnedCardDesign: mocks.saveOwnedCardDesign }))
 vi.mock('@/lib/env', () => ({
   getPublicEnv: () => ({
     siteUrl: 'https://iqcard.in',
@@ -86,6 +90,8 @@ describe('checkout registration handoff route', () => {
     mocks.createCheckoutHandoff.mockResolvedValue({ token: 'legacy-secret' })
     mocks.signInWithOtp.mockResolvedValue({ error: null })
     mocks.checkRegistrationRateLimit.mockResolvedValue({ allowed: true })
+    mocks.verifiedAccount.mockResolvedValue({ id: 'owner-1', email: 'owner@example.com', role: 'client' })
+    mocks.saveOwnedCardDesign.mockImplementation(async (_owner: string, id: string, payload: unknown) => ({ design_id: id, payload }))
   })
 
   it('canonicalizes a modified browser payload before persistence and places the raw token only in the callback', async () => {
@@ -179,5 +185,28 @@ describe('checkout registration handoff route', () => {
     expect(response.headers.get('retry-after')).toBe('600')
     expect(mocks.createRegistrationIntent).not.toHaveBeenCalled()
     expect(mocks.signInWithOtp).not.toHaveBeenCalled()
+  })
+
+  it('saves an additional design directly to a verified existing account without onboarding or checkout', async () => {
+    const response = await POST(new Request('https://iqcard.in/api/checkout/handoff', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ addCard: true, designId: 'IQD-ABC123', payload: canonicalPayload }),
+    }))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ ok: true, saved: true, designId: 'IQD-ABC123', next: '/dashboard/cards?added=1' })
+    expect(mocks.saveOwnedCardDesign).toHaveBeenCalledWith('owner-1', 'IQD-ABC123', canonicalPayload)
+    expect(mocks.createRegistrationIntent).not.toHaveBeenCalled()
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled()
+  })
+
+  it('returns the existing customer to sign-in before adding a design when no verified session exists', async () => {
+    mocks.verifiedAccount.mockResolvedValue(null)
+    const response = await POST(new Request('https://iqcard.in/api/checkout/handoff', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ addCard: true, designId: 'IQD-ABC123', payload: canonicalPayload }),
+    }))
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ next: '/login?next=%2Fcustomize%3Fnew%3D1' })
+    expect(mocks.saveOwnedCardDesign).not.toHaveBeenCalled()
   })
 })

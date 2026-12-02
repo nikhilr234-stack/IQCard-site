@@ -8,6 +8,9 @@ import { createServerClient } from '@/lib/supabase/server'
 import { randomUUID } from 'node:crypto'
 import { checkRegistrationRateLimit } from '@/lib/registration/rate-limit'
 import { logRegistrationEvent } from '@/lib/registration/observability'
+import { getVerifiedCurrentAccount } from '@/lib/auth/account'
+import { saveOwnedCardDesign } from '@/lib/cards/repository'
+import { canonicalizeCardPayload } from '@/lib/customizer/card-configuration'
 
 export async function POST(request: Request) {
   const requestId = randomUUID()
@@ -21,6 +24,26 @@ export async function POST(request: Request) {
       code: 'invalid-payload',
       error: 'We could not read this card design. Please review it and try again.',
     }, { status: 400 })
+  }
+
+  const requestBody = body && typeof body === 'object' ? body as Record<string, unknown> : null
+  if (requestBody?.addCard === true) {
+    const account = await getVerifiedCurrentAccount()
+    if (!account) {
+      const next = '/customize?new=1'
+      return NextResponse.json({ ok: false, error: 'Sign in with your verified account to add a card.', next: `/login?next=${encodeURIComponent(next)}` }, { status: 401 })
+    }
+    if (typeof requestBody.designId !== 'string' || typeof requestBody.payload !== 'object' || !requestBody.payload) {
+      return NextResponse.json({ ok: false, error: 'We could not read this card design. Please review it and try again.' }, { status: 400 })
+    }
+    const canonical = canonicalizeCardPayload(requestBody.payload)
+    if (!canonical) return NextResponse.json({ ok: false, error: 'This card design is incomplete. Please review it and try again.' }, { status: 400 })
+    try {
+      const saved = await saveOwnedCardDesign(account.id, requestBody.designId, canonical)
+      return NextResponse.json({ ok: true, saved: true, designId: saved.design_id, next: '/dashboard/cards?added=1' })
+    } catch (error) {
+      return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'We could not save your card.' }, { status: 503 })
+    }
   }
 
   const validation = validateRegistrationRequest(body)
