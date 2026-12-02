@@ -27,7 +27,7 @@ export function LandingPage() {
         <section id="iq-opening-scene" className={`${styles.container} ${styles.hero}`} aria-labelledby="home-heading">
           <div className={styles.heroCopy}>
             <p className={styles.category}>The NFC business card</p>
-            <h1 id="home-heading">Your business card.<br /><span>One tap.</span><br />Everything shared.</h1>
+            <h1 id="home-heading">Your introduction,<br /><span>in one tap.</span></h1>
             <p className={styles.heroDescription}>A personalised card that opens your contact details, portfolio and social links on someone’s phone.</p>
             <div className={styles.heroActions}><DesignLink /><a className={styles.textLink} href="#how-it-works">See how it works <FiArrowDown aria-hidden="true" /></a></div>
             <p className={styles.price}><strong>{price}</strong><span>Your card. Your digital profile.</span></p>
@@ -99,7 +99,7 @@ export function LandingPage() {
         </section>
         <section id="iq-final-cta" className={styles.closing} aria-labelledby="closing-heading"><div className={styles.container}><p>Your next introduction, considered.</p><h2 id="closing-heading">Make it<br /><span>unmistakably yours.</span></h2><div className={styles.closingActions}><DesignLink light /><span>{price} <i aria-hidden="true">·</i> Your card + digital profile</span></div></div><span className={styles.closingMark} aria-hidden="true">iq</span></section>
       </main>
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>A better way to stay connected.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link></nav><small><span>Designed by Nikki · Directed by Ashwin</span><br />A product vision by NRG STUDIO</small></div></footer>
+      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>Your introduction, in one tap.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link></nav><small><span>Designed by Nikki · Directed by Ashwin</span><br />A product vision by NRG STUDIO</small></div></footer>
     </div>
   )
 }
