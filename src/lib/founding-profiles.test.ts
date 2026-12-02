@@ -21,10 +21,16 @@ const founders = [
 ] as const
 
 describe('original founding profile recovery', () => {
-  it.each(founders)('serves %s at its original address before the database profile route', async (slug, name) => {
+  it.each(founders)('serves %s at its original address', async (slug, name) => {
     const rewrites = await nextConfig.rewrites!()
     const routes = Array.isArray(rewrites) ? rewrites : [...(rewrites.beforeFiles ?? []), ...(rewrites.afterFiles ?? [])]
     const route = routes.find((candidate) => candidate.source === `/${slug}`)
+    if (slug === 'rohan') {
+      expect(route, 'Rohan must use the published account-backed profile at his NFC URL').toBeUndefined()
+      const page = readFileSync(resolve('src/app/[slug]/page.tsx'), 'utf8')
+      expect(page).toContain('getPublishedProfile(slug)')
+      return
+    }
     expect(route, `No restoration route for ${slug}`).toBeDefined()
     const path = resolve('public', route!.destination.slice(1))
     expect(existsSync(path), `Missing restored page ${path}`).toBe(true)

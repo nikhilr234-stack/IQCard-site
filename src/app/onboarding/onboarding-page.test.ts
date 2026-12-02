@@ -14,6 +14,11 @@ describe('onboarding wizard route contract', () => {
     expect(page).toContain('redirect(onboardingPath(progress.currentStep))')
   })
 
+  it('returns gifted and previously approved profiles to their account without repeating onboarding', () => {
+    expect(page).toContain("progress.completedAt || profile.status === 'published'")
+    expect(page).toContain("redirect('/dashboard')")
+  })
+
   it('shows required identity labels and inline error regions', () => {
     expect(wizard).toContain('First name')
     expect(wizard).toContain('Last name')

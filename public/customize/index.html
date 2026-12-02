@@ -330,6 +330,7 @@
   const printMode = entryParams.get('print') === '1';
   const previewMode = entryParams.get('preview') === '1' || printMode;
   const resumeMode = entryParams.get('resume') === '1';
+  const addCardFlow = entryParams.get('new') === '1';
   const restoreMode = entryParams.get('restore') === '1';
   if(previewMode) document.documentElement.classList.add('saved-preview');
   if(previewMode || resumeMode || restoreMode) document.documentElement.classList.add('saved-loading');
@@ -1344,12 +1345,12 @@
      const validationBox = document.getElementById('orderValidation');
      const emailInput = document.getElementById('handoffEmail');
      const message = document.getElementById('handoffMessage');
+     const email = emailInput?.value.trim() || '';
      if(!payload.valid){
       if(validationBox){ validationBox.textContent = payload.errors.join(' '); validationBox.classList.add('is-visible'); }
       return null;
      }
-     const email = emailInput?.value.trim() || '';
-     const emailError = handoffEmailError(email);
+     const emailError = addCardFlow ? null : handoffEmailError(email);
      if(emailError){
        showHandoffEmailError(emailError);
        emailInput?.focus();
@@ -1378,18 +1379,21 @@
        configuration: payload.configuration
      };
      if(confirm) confirm.disabled = true;
-     if(message){ message.textContent = 'Saving your design and sending your secure link…'; message.classList.add('is-visible'); message.classList.remove('is-error'); }
+     if(message){ message.textContent = addCardFlow ? 'Adding this design to your account…' : 'Saving your design and sending your secure link…'; message.classList.add('is-visible'); message.classList.remove('is-error'); }
      try {
        const response = await fetch('/api/checkout/handoff', {
          method: 'POST',
          headers: { 'Content-Type': 'application/json' },
-         body: JSON.stringify({ email, designId: payload.designId, payload: registrationPayload })
+         body: JSON.stringify(addCardFlow
+           ? { addCard: true, designId: payload.designId, payload: registrationPayload }
+           : { email, designId: payload.designId, payload: registrationPayload })
        });
        const result = await response.json().catch(() => ({}));
+       if(result.next && !result.ok){ window.location.assign(result.next); return; }
        if(!response.ok || !result.ok) throw new Error(result.error || 'We could not send the sign-in link. Please try again.');
        if(validationBox){ validationBox.textContent=''; validationBox.classList.remove('is-visible'); }
        if(result.next){
-         try { sessionStorage.setItem('iq-registration-resend', JSON.stringify({ email, designId: payload.designId })); } catch { /* Continue to the inbox page if session storage is unavailable. */ }
+         if(!result.saved){ try { sessionStorage.setItem('iq-registration-resend', JSON.stringify({ email, designId: payload.designId })); } catch { /* Continue to the inbox page if session storage is unavailable. */ } }
          window.location.assign(result.next); return;
        }
        if(message){ message.textContent = `Check your email. We sent a secure sign-in link to ${email}.`; message.classList.add('is-visible'); }
@@ -1676,6 +1680,14 @@
     }
   } else {
     setMaterial(materials.find(m=>m.name==='Walnut'));setStep('core',{scroll:false});updateScene();
+  }
+  if(addCardFlow){
+    const emailField=document.querySelector('.handoff-field[for="handoffEmail"]');
+    if(emailField) emailField.hidden=true;
+    const emailError=document.getElementById('handoffEmailError');
+    if(emailError) emailError.hidden=true;
+    const copy=document.querySelector('.handoff-copy');
+    if(copy) copy.textContent='Save this additional card design to your verified IQ Card account. No profile setup or payment is required here.';
   }
   autosaveReady = !previewMode && document.getElementById('iqCard') !== null;
 </script>

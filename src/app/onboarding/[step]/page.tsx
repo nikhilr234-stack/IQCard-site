@@ -23,7 +23,9 @@ export default async function OnboardingStepPage({ params }: { params: Promise<{
   const preferredName = registration ? `${registration.first_name} ${registration.last_name}` : null
   const [profile, presentation] = await Promise.all([getOwnProfile(account, preferredName), getOwnProfilePresentation(account.id)])
 
-  if (progress.completedAt) redirect('/dashboard')
+  // Gift recipients and older approved customers may have a published profile
+  // without an onboarding_progress row. A new card must not restart that flow.
+  if (progress.completedAt || profile.status === 'published') redirect('/dashboard')
   if (onboardingSteps.indexOf(step) > onboardingSteps.indexOf(progress.currentStep)) {
     redirect(onboardingPath(progress.currentStep))
   }

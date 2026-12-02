@@ -16,7 +16,7 @@ export default async function CustomerOrdersPage() {
     <Link href="/dashboard" className={styles.back}>← Your account</Link>
     <header className={styles.header}>
       <div><p className={styles.eyebrow}>IQ CARD · YOUR ORDERS</p><h1>Your cards, in motion.</h1><p>Review payment, production and delivery for your saved orders.</p></div>
-      <Link href="/dashboard/orders/checkout">Order your saved card →</Link>
+      <Link href="/dashboard/cards">Choose a saved card →</Link>
     </header>
     {orders.length ? <div className={styles.grid}>{orders.map(order => <article key={order.id} className={styles.panel}>
       <h2>{order.order_number}</h2>

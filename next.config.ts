@@ -10,8 +10,6 @@ const nextConfig: NextConfig = {
       { pathname: '/api/profile-cover' },
       { pathname: '/homepage/**' },
       { pathname: '/customize/surfaces/v2/**' },
-      { pathname: '/homepage/**' },
-      { pathname: '/customize/surfaces/v2/**' },
     ],
   },
   experimental: {

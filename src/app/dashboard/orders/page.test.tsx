@@ -18,10 +18,10 @@ describe('customer order history', () => {
     return renderToStaticMarkup(await Page())
   }
 
-  it('provides checkout from an empty order history', async () => {
+  it('routes an empty order history to the saved-card selector', async () => {
     const html = await renderPage()
     expect(html).toContain('No orders yet')
-    expect(html).toContain('href="/dashboard/orders/checkout"')
+    expect(html).toContain('href="/dashboard/cards"')
   })
 
   it('preserves the order page destination when sign-in is required', async () => {
