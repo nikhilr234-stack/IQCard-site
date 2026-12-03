@@ -8,7 +8,7 @@ import { getLatestCheckoutHandoff } from '@/lib/checkout/repository'
 import { handoffIdentityName } from '@/lib/dashboard/dashboard-v6'
 import { isOnboardingV2Enabled } from '@/lib/features'
 import { getLatestClaimedRegistrationIntent } from '@/lib/registration/repository'
-import { selectExactSavedCardDesign } from '@/lib/dashboard/saved-card'
+import { selectDashboardSavedCardDesign } from '@/lib/dashboard/saved-card'
 import { getPublicEnv } from '@/lib/env'
 
 export const dynamic = 'force-dynamic'
@@ -42,14 +42,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const account = await requireAuthenticatedAccount()
   const registrationV2 = isOnboardingV2Enabled()
   const [registration, legacyDesign] = await Promise.all([
-    registrationV2 ? getLatestClaimedRegistrationIntent(account.id) : Promise.resolve(null),
+    getLatestClaimedRegistrationIntent(account.id),
     getLatestCheckoutHandoff(account.id),
   ])
-  const savedDesign = selectExactSavedCardDesign(
+  const savedDesign = selectDashboardSavedCardDesign(
     registration ? { design_id: registration.design_id, payload: registration.design_payload } : null,
     legacyDesign,
   )
-  const preferredName = registration
+  const preferredName = registrationV2 && registration
     ? `${registration.first_name} ${registration.last_name}`
     : handoffIdentityName(legacyDesign?.payload)
   const [profile, presentation] = await Promise.all([

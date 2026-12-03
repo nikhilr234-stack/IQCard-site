@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getCurrentAccount } from '@/lib/auth/account'
 import { getLatestClaimedRegistrationIntent } from '@/lib/registration/repository'
 import { getLatestCheckoutHandoff } from '@/lib/checkout/repository'
-import { selectExactSavedCardDesign } from '@/lib/dashboard/saved-card'
-import { isOnboardingV2Enabled } from '@/lib/features'
+import { readSavedAtelierCard, selectDashboardSavedCardDesign } from '@/lib/dashboard/saved-card'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { canonicalizeCardPayload } from '@/lib/customizer/card-configuration'
 
@@ -15,11 +14,11 @@ export async function GET(request: NextRequest) {
     const account = await getCurrentAccount()
     if (!account) return NextResponse.json({ error: 'Sign in to view your saved card.' }, { status: 401, headers })
     const [registration, handoff] = await Promise.all([
-      isOnboardingV2Enabled() ? getLatestClaimedRegistrationIntent(account.id) : Promise.resolve(null), getLatestCheckoutHandoff(account.id),
+      getLatestClaimedRegistrationIntent(account.id), getLatestCheckoutHandoff(account.id),
     ])
-    const saved = selectExactSavedCardDesign(registration ? { design_id: registration.design_id, payload: registration.design_payload } : null, handoff)
+    const saved = selectDashboardSavedCardDesign(registration ? { design_id: registration.design_id, payload: registration.design_payload } : null, handoff)
     const requested = request.nextUrl.searchParams.get('design')
-    const card = saved && canonicalizeCardPayload(saved.payload)
+    const card = saved && readSavedAtelierCard(saved.payload, true)
     if (!saved || !card || (requested && requested !== saved.design_id)) {
       return NextResponse.json({ error: 'Your saved card could not be found. Return to your dashboard.' }, { status: 404, headers })
     }
@@ -38,9 +37,14 @@ export async function PUT(request: NextRequest) {
     try { body = await request.json() } catch { return NextResponse.json({ error: 'Invalid card design.' }, { status: 400, headers }) }
     const card = canonicalizeCardPayload(body?.payload)
     if (typeof body?.id !== 'string' || !card) return NextResponse.json({ error: 'Invalid card design.' }, { status: 400, headers })
-    const [registration, handoff] = await Promise.all([isOnboardingV2Enabled() ? getLatestClaimedRegistrationIntent(account.id) : Promise.resolve(null), getLatestCheckoutHandoff(account.id)])
-    const isRegistration = registration?.design_id === body.id
-    if (!isRegistration && handoff?.design_id !== body.id) return NextResponse.json({ error: 'Your saved card could not be found.' }, { status: 404, headers })
+    const [registration, handoff] = await Promise.all([getLatestClaimedRegistrationIntent(account.id), getLatestCheckoutHandoff(account.id)])
+    const registeredDesign = registration ? { design_id: registration.design_id, payload: registration.design_payload } : null
+    const saved = selectDashboardSavedCardDesign(registeredDesign, handoff)
+    if (!saved || saved.design_id !== body.id) return NextResponse.json({ error: 'Your saved card could not be found.' }, { status: 404, headers })
+    if (readSavedAtelierCard(saved.payload, true)?.configuration.material === 'Marble') {
+      return NextResponse.json({ error: 'This archived card is available to preview only.' }, { status: 409, headers })
+    }
+    const isRegistration = saved === registeredDesign
     let update = createAdminClient().from(isRegistration ? 'registration_intents' : 'checkout_handoffs')
       .update(isRegistration ? { design_payload: card } : { payload: card })
       .eq('owner_id', account.id).eq('design_id', body.id)

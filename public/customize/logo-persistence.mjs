@@ -99,12 +99,12 @@ function normalizedFineTune(value) {
   return { nameScale, x, y, align }
 }
 
-export function normalizeStoredConfiguration(value) {
+export function normalizeStoredConfiguration(value, { allowLegacyMarble = false } = {}) {
   const input = record(value)
   if (Object.keys(input).length === 0 && value !== undefined && value !== null) return null
   const step = allowed(input.step, STEPS, 'final')
   const core = allowed(input.core, CORES, 'black')
-  const material = allowed(input.material, MATERIALS, 'Walnut')
+  const material = allowLegacyMarble && input.material === 'Marble' ? 'Marble' : allowed(input.material, MATERIALS, 'Walnut')
   const customColor = input.customColor === undefined || input.customColor === null
     ? null
     : allowed(input.customColor, CUSTOM_COLORS, null)

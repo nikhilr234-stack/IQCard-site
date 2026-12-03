@@ -40,6 +40,7 @@ const MATERIAL_SWATCHES: Readonly<Record<string, string>> = {
   'natural oak': '#D6B585',
   travertine: '#D0BDA2',
   concrete: '#B5B3AE',
+  marble: '#E7E4DF',
   'ivory marble': '#E4DBCD',
   'oxidised steel': '#77726B',
 }

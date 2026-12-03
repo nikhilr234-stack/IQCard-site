@@ -5,7 +5,7 @@ export async function loadOwnedAtelierDesign(designId, fetchDesign = fetch) {
   if (!response.ok) throw new Error('Your saved card could not be loaded. Return to your dashboard and try again.')
   const record = await response.json()
   if (!record?.id || (designId && record.id !== designId)) throw new Error('The saved card does not match this design.')
-  const configuration = normalizeStoredConfiguration(record.configuration)
+  const configuration = normalizeStoredConfiguration(record.configuration, { allowLegacyMarble: true })
   if (!configuration) throw new Error('The saved card configuration is unavailable.')
   return { id: record.id, configuration: { ...configuration, step: 'final' } }
 }
