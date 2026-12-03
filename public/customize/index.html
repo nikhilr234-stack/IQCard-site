@@ -368,6 +368,13 @@
     {name:'Oxblood',preferredTone:'light',feel:'Muted burgundy · fine grain · matte',surface:'linear-gradient(135deg,#4e141a,#711d24 48%,#3f1016)',grain:'radial-gradient(circle,rgba(255,190,185,.07) 0 1px,transparent 1.8px)',roughness:.90,specular:.045,edgeTone:'#3a0e13',adhesiveTone:'#d6cdc4',coreTone:'#252124'},
   ];
 
+
+  // The old Marble finish is kept for signed-in previews, not the current catalog.
+  const legacyMarble = {name:'Marble',preferredTone:'dark',feel:'Veined stone · pale · polished',surface:'linear-gradient(120deg,#f1f0ec,#d9d5d1 35%,#fbfaf7 67%,#cbc7c4)',grain:'linear-gradient(108deg,transparent 0 31%,rgba(95,94,96,.17) 32%,transparent 34% 56%,rgba(95,94,96,.11) 57%,transparent 59%)',roughness:.34,specular:.42,edgeTone:'#d4d0cb',adhesiveTone:'#ebe5dd',coreTone:'#9fa3aa'};
+  const previewMaterial = name => previewMode && name === 'Marble'
+    ? legacyMarble
+    : materials.find(material => material.name === name);
+
   const customColors = [
     {id:'black',name:'Black',hex:'#111214'}, {id:'white',name:'White',hex:'#f8f8f5'},
     {id:'gray',name:'Gray',hex:'#8a8f98'}, {id:'silver',name:'Silver',hex:'#c8cbd0'},
@@ -530,6 +537,7 @@
     'Travertine': {base:'#d8c4a9',roughness:.86,metalness:0,materialKind:7,patternScale:1},
     'Graphite': {base:'#4a4a48',roughness:.91,metalness:0,materialKind:13,patternScale:1},
     'Concrete': {base:'#d2d0cb',roughness:.93,metalness:0,materialKind:16,patternScale:1},
+    'Marble': {base:'#e7e4df',roughness:.28,metalness:0,materialKind:8,patternScale:.9},
     'Ivory Marble': {base:'#e7e0d3',roughness:.48,metalness:0,materialKind:8,patternScale:.9},
     'Oxidised Steel': {base:'#77736e',roughness:.42,metalness:.38,materialKind:11,patternScale:1},
     'White': {base:'#f2f0eb',roughness:.82,metalness:0,materialKind:4,patternScale:1},
@@ -819,9 +827,10 @@
       return {texture,image};
     }
     prepareSurface(config){
-      const key=surfaceFor(config)?.key||null;if(key===this.surfaceKey)return;
+      const proceduralMarble=previewMode&&!printMode&&config.material==='Marble';
+      const key=proceduralMarble?null:(surfaceFor(config)?.key||null);if(key===this.surfaceKey)return;
       this.surfaceKey=key;this.activeSurface=null;const request=++this.surfaceRequest;this.mount.dataset.surfaceState=key?'loading':'ready';this.mount.setAttribute('aria-busy',String(Boolean(key)));
-      this.materialReady=this.surfaceMaps.get(config).then(source=>{if(request===this.surfaceRequest){this.activeSurface=source;this.mount.dataset.surfaceState='ready';this.mount.setAttribute('aria-busy','false');this.draw();}return source;},error=>{if(request===this.surfaceRequest){this.mount.dataset.surfaceState='failed';this.mount.setAttribute('aria-busy','false');}throw error;});
+      this.materialReady=(proceduralMarble?Promise.resolve(null):this.surfaceMaps.get(config)).then(source=>{if(request===this.surfaceRequest){this.activeSurface=source;this.mount.dataset.surfaceState='ready';this.mount.setAttribute('aria-busy','false');this.draw();}return source;},error=>{if(request===this.surfaceRequest){this.mount.dataset.surfaceState='failed';this.mount.setAttribute('aria-busy','false');}throw error;});
       this.materialReady.catch(()=>{});
     }
     bindSurface(enabled,printing=false){
@@ -967,7 +976,7 @@
   }
 
   function syncSurfaceSummary(config){
-    const material = materials.find(m => m.name === config.material) || materials[0];
+    const material = previewMaterial(config.material) || materials[0];
     const color = selectedCustomColor(config);
     selectedSwatch.style.background = color ? color.hex : material.surface;
     selectedSwatch.style.setProperty('--grain-pattern', color ? 'linear-gradient(145deg,rgba(255,255,255,.24),transparent 52%)' : material.grain);
@@ -989,7 +998,7 @@
       root.style.setProperty('--edge-tone', config.core === 'black' ? '#111214' : '#ece8e1');
       root.style.setProperty('--name-color', palette.tone === 'light' ? '#ffffff' : '#000000');
     } else {
-      const material = materials.find(m => m.name === config.material) || materials[0];
+      const material = previewMaterial(config.material) || materials[0];
       const color = selectedCustomColor(config);
       root.style.setProperty('--material-base', color ? color.hex : material.surface);
       root.style.setProperty('--grain-pattern', color ? 'linear-gradient(145deg,rgba(255,255,255,.22),transparent 52%)' : material.grain);
@@ -1268,7 +1277,7 @@
   }
 
   function restoreSavedDesign(record){
-    const saved = normalizeStoredConfiguration(record?.configuration);
+    const saved = normalizeStoredConfiguration(record?.configuration, { allowLegacyMarble: previewMode });
     if(!saved) return false;
     if(configuration.logo.objectUrl) URL.revokeObjectURL(configuration.logo.objectUrl);
     activeDesignId = record.id || activeDesignId;
@@ -1276,7 +1285,7 @@
     const savedStep = saved.step || 'final';
     configuration.step = legacyStepMap[savedStep] || (STEPS.includes(savedStep) ? savedStep : 'final');
     configuration.core = saved.core || 'black';
-    configuration.material = materials.some(item => item.name === saved.material) ? saved.material : 'Walnut';
+    configuration.material = saved.material;
     configuration.customColor = customColors.some(item => item.id === saved.customColor) ? saved.customColor : null;
     configuration.finish = saved.finish || 'matte';
     configuration.identity = {

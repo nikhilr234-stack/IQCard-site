@@ -28,8 +28,8 @@ async function scene(mode: string, success = true, saved = config, history: unkn
   window.fetch = async () => ({ ok: success, json: async () => ({ ok: success, sent: success, id: 'IQD-REAL', configuration: saved }) }) as Response
   window.loadOwnedAtelierDesign = (id: string) => savedDesign.loadOwnedAtelierDesign(id, window.fetch)
   const script = window.document.querySelector('script[type="module"]')!.textContent!.replace(/^\s*import .*;$/gm, '')
-  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign }; })()`)
-  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign }
+  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign, prepareSurface: PBRRenderer.prototype.prepareSurface }; })()`)
+  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign, prepareSurface: api.prepareSurface }
 }
 describe('shared Atelier scene restore', () => {
   it.each(['preview', 'resume'])('hydrates %s without changing saved lettering, surface or logo placement', async mode => {
@@ -41,6 +41,22 @@ describe('shared Atelier scene restore', () => {
       if (mode === 'preview') expect(dom.window.localStorage.getItem('iqcard.savedDesigns.v1')).toBe('[]')
     } finally { dom.window.close() }
   })
+  it('renders the original Marble surface and saved name without falling back to Walnut', async () => {
+    const saved = { ...config, material: 'Marble', craft: 'deboss' }
+    const { dom, current, prepareSurface } = await scene('preview', true, saved)
+    try {
+      expect(current).toMatchObject(saved)
+      expect(dom.window.document.querySelector('#frontName')!.textContent).toBe(config.identity.name)
+      expect(dom.window.document.documentElement.style.getPropertyValue('--material-base')).toContain('#f1f0ec')
+      const getSurface = vi.fn()
+      const renderer = { surfaceKey: 'walnut', surfaceRequest: 0, mount: dom.window.document.createElement('div'), surfaceMaps: { get: getSurface }, draw: vi.fn(), materialReady: Promise.resolve() }
+      prepareSurface.call(renderer, current)
+      await expect(renderer.materialReady).resolves.toBeNull()
+      expect(renderer.mount.dataset.surfaceState).toBe('ready')
+      expect(getSurface).not.toHaveBeenCalled()
+    } finally { dom.window.close() }
+  })
+
   it('shows a recoverable error when the server cannot return the owned design', async () => {
     const { dom } = await scene('preview', false)
     try {

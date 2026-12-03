@@ -3,9 +3,19 @@ import { canonicalizeCardPayload } from '@/lib/customizer/card-configuration'
 export type SavedDesign = { design_id: string; payload: Record<string, unknown> } | null
 export type SavedCardViewModel = { available: false } | { available: true; designId: string; material: string; finish: string; engravedName: string; nameLayout: { align: string; scale: number; x: number; y: number }; logoPlacement: string | null; logoLayout: { align: string; scale: number; x: number; y: number }; logoDataUrl: string | null; composition: string; backLayout: string; nfcLabel: string; customColor: string | null; core: string | null }
 
-export function parseSavedCardDesign(savedDesign: SavedDesign): SavedCardViewModel {
+export function readSavedAtelierCard(payload: Record<string, unknown>, allowLegacyMarble = false) {
+  const configuration = payload.configuration as Record<string, unknown> | null
+  if (allowLegacyMarble && configuration?.material === 'Marble') {
+    // Reuse the current validator for every other field without rewriting the stored design.
+    const card = canonicalizeCardPayload({ ...payload, configuration: { ...configuration, material: 'Ivory Marble' } })
+    return card ? { ...card, configuration: { ...card.configuration, material: 'Marble' as const } } : null
+  }
+  return canonicalizeCardPayload(payload)
+}
+
+export function parseSavedCardDesign(savedDesign: SavedDesign, allowLegacyMarble = false): SavedCardViewModel {
   if (!savedDesign) return { available: false }
-  const card = canonicalizeCardPayload(savedDesign.payload)
+  const card = readSavedAtelierCard(savedDesign.payload, allowLegacyMarble)
   if (!card) return { available: false }
   return {
     available: true,
@@ -30,3 +40,8 @@ export function selectExactSavedCardDesign(...candidates: SavedDesign[]): SavedD
 }
 
 export function hasExactSavedCardDesign(card: SavedCardViewModel): card is Extract<SavedCardViewModel, { available: true }> { return card.available }
+
+// Viewing an already-claimed card is independent of new-account onboarding and checkout.
+export function selectDashboardSavedCardDesign(...candidates: SavedDesign[]): SavedDesign {
+  return candidates.find((candidate) => parseSavedCardDesign(candidate, true).available) ?? null
+}

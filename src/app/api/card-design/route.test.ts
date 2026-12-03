@@ -47,8 +47,28 @@ describe('authenticated saved card', () => {
     expect((await reloaded.json()).configuration).toEqual(refined)
   })
 
-  it('uses the same legacy design as the dashboard when onboarding v2 is disabled', async () => {
+  it('restores saved Marble ahead of an older Walnut handoff with onboarding disabled', async () => {
     deps.v2 = false
+    const marble = { ...configuration, material: 'Marble', craft: 'deboss' }
+    const payload = { schemaVersion: '1.0', configuration: marble }
+    deps.registration.mockResolvedValue({ design_id: 'IQD-REAL', design_payload: payload })
+    deps.handoff.mockResolvedValue({ design_id: 'IQD-OLD', payload: { schemaVersion: '1.0', configuration: { ...configuration, material: 'Walnut' } } })
+    const response = await GET(new NextRequest('https://iqcard.in/api/card-design?design=IQD-REAL'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ id: 'IQD-REAL', configuration: marble })
+    expect((await GET(new NextRequest('https://iqcard.in/api/card-design?design=IQD-OLD'))).status).toBe(404)
+    const edit = new NextRequest('https://iqcard.in/api/card-design', {
+      method: 'PUT', headers: { origin: 'https://iqcard.in', 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'IQD-REAL', payload: { schemaVersion: '1.0', configuration } }),
+    })
+    expect((await PUT(edit)).status).toBe(409)
+    expect(deps.admin).not.toHaveBeenCalled()
+    expect(payload.configuration.material).toBe('Marble')
+  })
+
+  it('falls back to a legacy handoff when there is no claimed registration', async () => {
+    deps.v2 = false
+    deps.registration.mockResolvedValue(null)
     deps.handoff.mockResolvedValue({ design_id: 'IQD-LEGACY', payload: { schemaVersion: '1.0', configuration } })
     const response = await GET(new NextRequest('https://iqcard.in/api/card-design?design=IQD-LEGACY'))
     expect(response.status).toBe(200)

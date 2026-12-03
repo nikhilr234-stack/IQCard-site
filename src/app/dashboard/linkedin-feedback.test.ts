@@ -7,12 +7,14 @@ const dependencies = vi.hoisted(() => ({
   getOwnProfile: vi.fn(),
   getOwnProfilePresentation: vi.fn(),
   getLatestCheckoutHandoff: vi.fn(),
+  getLatestClaimedRegistrationIntent: vi.fn(),
   getPublicEnv: vi.fn(),
 }))
 
 vi.mock('@/lib/auth/account', () => ({ requireAuthenticatedAccount: dependencies.requireAuthenticatedAccount }))
 vi.mock('@/lib/profile/repository', () => ({ getOwnProfile: dependencies.getOwnProfile, getOwnProfilePresentation: dependencies.getOwnProfilePresentation }))
 vi.mock('@/lib/checkout/repository', () => ({ getLatestCheckoutHandoff: dependencies.getLatestCheckoutHandoff }))
+vi.mock('@/lib/registration/repository', () => ({ getLatestClaimedRegistrationIntent: dependencies.getLatestClaimedRegistrationIntent }))
 vi.mock('@/lib/features', () => ({ isOnboardingV2Enabled: () => false }))
 vi.mock('@/lib/linkedin', async (loadOriginal) => {
   const original = await loadOriginal<typeof import('@/lib/linkedin')>()
@@ -46,6 +48,7 @@ describe('dashboard LinkedIn import feedback', () => {
       cover: { coverPath: null, overlay: .38, focalY: 50, alignment: 'lower-left', photoPathOverride: null },
     })
     dependencies.getLatestCheckoutHandoff.mockResolvedValue(null)
+    dependencies.getLatestClaimedRegistrationIntent.mockResolvedValue(null)
     dependencies.getPublicEnv.mockReturnValue({ siteUrl: 'https://iqcard.in' })
   })
 
@@ -64,6 +67,15 @@ describe('dashboard LinkedIn import feedback', () => {
 
     expect(html).toContain(message)
     expect(html).toContain(`role="${role}"`)
+  })
+
+  it('points its physical preview to the claimed Marble design, not an older Walnut test card', async () => {
+    const configuration = { material: 'Marble', craft: 'deboss', identity: { name: 'Sample Owner', tone: 'dark', composition: 'signature' }, backLayout: 'pure' }
+    dependencies.getLatestClaimedRegistrationIntent.mockResolvedValue({ design_id: 'IQD-MARBLE', design_payload: { schemaVersion: '1.0', configuration }, first_name: 'Sample', last_name: 'Owner' })
+    dependencies.getLatestCheckoutHandoff.mockResolvedValue({ design_id: 'IQD-WALNUT', payload: { schemaVersion: '1.0', configuration: { ...configuration, material: 'Walnut' } } })
+    const html = await renderDashboard('')
+    expect(html).toContain('preview=1&amp;design=IQD-MARBLE')
+    expect(html).not.toContain('design=IQD-WALNUT')
   })
 
   it('ignores unknown values instead of reflecting query-string content', async () => {
