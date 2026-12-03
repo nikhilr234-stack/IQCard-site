@@ -16,11 +16,12 @@ describe('private admin profile preview', () => {
   })
 
   it('loads the draft presentation and uses authenticated media URLs', async () => {
-    const profile = { id: 'profile-1', owner_id: 'client-1', slug: 'ada', full_name: 'Ada', photo_path: 'client-1/photo.webp', profile_links: [] }
+    const profile = { id: 'profile-1', owner_id: 'client-1', slug: 'ada', full_name: 'Ada', photo_path: 'client-1/photo.webp', profile_links: [{ id: 'live-link', archived_at: null }, { id: 'old-link', archived_at: '2026-12-03T16:00:00Z' }, { id: 'pre-migration-link' }] }
     const rows: Record<string, unknown> = { profiles: profile, profile_presentations: { draft: { template: 'cover', cover: { coverPath: 'client-1/cover.webp', photoPathOverride: 'client-1/override.webp' } }, published: { template: 'minimal' } } }
     vi.mocked(createAdminClient).mockReturnValue({ from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: rows[table], error: null }) }) }) }) } as never)
     const result = await getAdminProfilePreview('client-1')
     expect(result?.presentation.template).toBe('cover')
+    expect(result?.profile.profile_links.map(({ id }) => id)).toEqual(['live-link', 'pre-migration-link'])
     expect(result?.profile.photo_url).toBe('/api/admin/profile-media?clientId=client-1&asset=portrait')
     expect(result?.presentation.cover.coverPath).toBe('/api/admin/profile-media?clientId=client-1&asset=cover')
     expect(result?.presentation.cover.photoPathOverride).toBeNull()

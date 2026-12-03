@@ -80,6 +80,7 @@ export type ProfileLink = {
   label: string
   url: string
   sort_order: number
+  archived_at?: string | null
 }
 
 export type Profile = {
