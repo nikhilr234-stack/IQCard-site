@@ -28,16 +28,19 @@ async function scene(mode: string, success = true, saved = config, history: unkn
   window.fetch = async () => ({ ok: success, json: async () => ({ ok: success, sent: success, id: 'IQD-REAL', configuration: saved }) }) as Response
   window.loadOwnedAtelierDesign = (id: string) => savedDesign.loadOwnedAtelierDesign(id, window.fetch)
   const script = window.document.querySelector('script[type="module"]')!.textContent!.replace(/^\s*import .*;$/gm, '')
-  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign, prepareSurface: PBRRenderer.prototype.prepareSurface }; })()`)
-  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign, prepareSurface: api.prepareSurface }
+  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign, prepareSurface: PBRRenderer.prototype.prepareSurface, drawFrontDecal: PBRRenderer.prototype.drawFrontDecal }; })()`)
+  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign, prepareSurface: api.prepareSurface, drawFrontDecal: api.drawFrontDecal }
 }
 describe('shared Atelier scene restore', () => {
-  it.each(['preview', 'resume'])('hydrates %s without changing saved lettering, surface or logo placement', async mode => {
+  it.each(['preview', 'resume'])('hydrates %s without changing the stored design, then displays the IQ mark on the left', async mode => {
     const { dom, current } = await scene(mode)
     try {
       expect(current).toMatchObject(config)
       expect(dom.window.document.querySelector('#frontName')!.textContent).toBe('Rohan Biligi')
-      expect(dom.window.document.querySelector<HTMLElement>('.card-front .card-logo')!.style.right).toBe('34px')
+      const mark = dom.window.document.querySelector<HTMLElement>('.card-front .card-logo')!
+      expect(mark.style.left).toBe('34px')
+      expect(mark.style.right).toBe('auto')
+      expect(dom.window.document.getElementById('iqCard')?.classList.contains('name-align-left')).toBe(true)
       if (mode === 'preview') expect(dom.window.localStorage.getItem('iqcard.savedDesigns.v1')).toBe('[]')
     } finally { dom.window.close() }
   })
@@ -54,6 +57,21 @@ describe('shared Atelier scene restore', () => {
       await expect(renderer.materialReady).resolves.toBeNull()
       expect(renderer.mount.dataset.surfaceState).toBe('ready')
       expect(getSurface).not.toHaveBeenCalled()
+    } finally { dom.window.close() }
+  })
+
+  it.each(['signature', 'editorial', 'centered', 'statement'])('draws both the IQ mark and name from the same left anchor in the %s layout', async composition => {
+    const saved = { ...config, identity: { ...config.identity, composition } }
+    const { dom, current, drawFrontDecal } = await scene('preview', true, saved)
+    try {
+      const artwork: { label: string; x: number; align: string }[] = []
+      const ctx = { textAlign: '', setTransform: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(),
+        fillText(label: string, x: number) { artwork.push({ label, x, align: this.textAlign }) } }
+      drawFrontDecal.call({ frontDecalCanvas: { width: 1600, height: 1000, getContext: () => ctx },
+        applyCraftTextStyle: vi.fn(), drawLogo: (_ctx: unknown, _config: unknown, x: number, _y: number, _size: number, align: string) => artwork.push({ label: 'iq', x, align }) }, current)
+      expect(artwork.find(mark => mark.label === config.identity.name)).toMatchObject({ align: 'left' })
+      expect(artwork.find(mark => mark.label === 'iq')).toEqual({ label: 'iq', x: 105, align: 'left' })
+      expect(current.logo.align).toBe('right')
     } finally { dom.window.close() }
   })
 
@@ -118,12 +136,16 @@ describe('shared Atelier scene restore', () => {
       let requested = false
       dom.window.fetch = async () => {
         const records = JSON.parse(dom.window.localStorage.getItem('iqcard.savedDesigns.v1')!)
-        expect(records[0]).toMatchObject({ id: 'IQD-SUBMITTED', saveMode: 'manual', configuration: config })
+        expect(records[0]).toMatchObject({ id: 'IQD-SUBMITTED', saveMode: 'manual', configuration: { ...config, identity: { ...config.identity, fineTune: { ...config.identity.fineTune, align: 'left', x: 0 } }, logo: { ...config.logo, align: 'left', x: 0 } } })
         expect(JSON.parse(dom.window.localStorage.getItem('iqcard.checkoutHandoff.v1')!)).toEqual({ designId: 'IQD-SUBMITTED' })
         requested = true
         return { ok: true, json: async () => ({ ok: true, sent: true }) } as Response
       }
-      expect(await confirmBuild()).toMatchObject({ designId: 'IQD-SUBMITTED', configuration: config })
+      expect(await confirmBuild()).toMatchObject({
+      designId: 'IQD-SUBMITTED',
+      configuration: { identity: { fineTune: { align: 'left', x: 0 } }, logo: { align: 'left', x: 0 } },
+      manufacturing: { identity: { fineTune: { align: 'left', x: 0 }, logoPlacement: { align: 'left', x: 0 } } },
+    })
       expect(requested).toBe(true)
     } finally { dom.window.close() }
   })
