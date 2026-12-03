@@ -14,27 +14,17 @@ type LayoutVariantSelectorProps = {
 export function LayoutVariantSelector({ template, value, onChange }: LayoutVariantSelectorProps) {
   const templateName = PROFILE_TEMPLATE_OPTIONS.find((option) => option.id === template)?.name ?? template
 
-  return <section className={styles.section} aria-labelledby="digital-profile-layout-title">
-    <div className={styles.heading}>
-      <div><span>02 · LAYOUT</span><h2 id="digital-profile-layout-title">Choose the composition.</h2><p>{templateName} layout variants</p></div>
-    </div>
+  return <div className={styles.section}>
+    <h3 id="digital-profile-layout-title">{templateName} layouts</h3>
     <div className={styles.grid} role="group" aria-label={`${templateName} layout variants`}>
       {getTemplateVariants(template).map((variant) => <button
         key={variant.id}
         type="button"
-        className={`${styles.card}${value === variant.id ? ` ${styles.active}` : ''}`}
         aria-label={`${templateName} layout: ${variant.label}. ${variant.description}`}
         aria-pressed={value === variant.id}
         onClick={() => onChange(variant.id)}
-      >
-        <span className={styles.thumbnail} data-template={template} data-layout={variant.thumbnail} aria-hidden="true">
-          <i className={styles.media} />
-          <i className={styles.identity} />
-          <i className={styles.content} />
-          <i className={styles.links} />
-        </span>
-        <span className={styles.copy}><strong>{variant.label}</strong><small>{variant.description}</small></span>
-      </button>)}
+      >{variant.label}</button>)}
     </div>
-  </section>
+    <p>{getTemplateVariants(template).find(({ id }) => id === value)?.description}</p>
+  </div>
 }

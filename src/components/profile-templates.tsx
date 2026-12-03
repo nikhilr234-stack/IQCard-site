@@ -8,7 +8,7 @@ import { ProfileWhatsNext } from '@/components/profile-whats-next'
 import { WebsitePreviewCard } from '@/components/website-preview-card'
 import { DEFAULT_PROFILE_DESIGN, getProfileDesignDataAttributes, getProfileDesignStyle } from '@/lib/profile/design'
 import { profileCoverImageUrl } from '@/lib/profile/media-urls'
-import { buildPublicProfileView } from '@/lib/profile/public-profile'
+import { buildPublicProfileView, needsCompactProfileName } from '@/lib/profile/public-profile'
 import { getLinkIcon } from '@/lib/profile/link-icons'
 import { getWebsitePreviewTarget } from '@/lib/profile/website-preview'
 import type { NormalizedCoverPresentation, Profile, ProfileDesign } from '@/lib/profile/types'
@@ -147,7 +147,7 @@ function StudioMobile({ profile, presentation, preview }: Required<TemplateProps
 export function StudioProfile({ profile, presentation, preview = false }: TemplateProps) {
   const props = { profile, presentation, preview }
   const hasCoverBackground = presentation.cover.backgroundEnabled && Boolean(presentation.cover.coverPath)
-  return <main className={cx(styles.shell, styles.studioShell, 'studio-profile', 'profile-design-root')} data-template="studio" data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.studio.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><StudioDesktop {...props} /><StudioMobile {...props} /></main>
+  return <main className={cx(styles.shell, styles.studioShell, 'studio-profile', 'profile-design-root')} data-template="studio" data-long-profile-name={needsCompactProfileName(profile.full_name) || undefined} data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.studio.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><StudioDesktop {...props} /><StudioMobile {...props} /></main>
 }
 
 function ExecutiveDesktop({ profile, presentation, preview }: Required<TemplateProps>) {
@@ -180,7 +180,7 @@ function ExecutiveMobile({ profile, presentation, preview }: Required<TemplatePr
 export function ExecutiveProfile({ profile, presentation, preview = false }: TemplateProps) {
   const props = { profile, presentation, preview }
   const hasCoverBackground = presentation.cover.backgroundEnabled && Boolean(presentation.cover.coverPath)
-  return <main className={cx(styles.shell, styles.executiveShell, 'executive-profile', 'profile-design-root')} data-template="executive" data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.executive.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><ExecutiveDesktop {...props} /><ExecutiveMobile {...props} /></main>
+  return <main className={cx(styles.shell, styles.executiveShell, 'executive-profile', 'profile-design-root')} data-template="executive" data-long-profile-name={needsCompactProfileName(profile.full_name) || undefined} data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.executive.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><ExecutiveDesktop {...props} /><ExecutiveMobile {...props} /></main>
 }
 
 function SignalDesktop({ profile, presentation, preview }: Required<TemplateProps>) {
@@ -210,7 +210,7 @@ function SignalMobile({ profile, presentation, preview }: Required<TemplateProps
 export function SignalProfile({ profile, presentation, preview = false }: TemplateProps) {
   const props = { profile, presentation, preview }
   const hasCoverBackground = presentation.cover.backgroundEnabled && Boolean(presentation.cover.coverPath)
-  return <main className={cx(styles.shell, styles.signalShell, 'signal-profile', 'profile-design-root')} data-template="signal" data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.signal.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><SignalDesktop {...props} /><SignalMobile {...props} /></main>
+  return <main className={cx(styles.shell, styles.signalShell, 'signal-profile', 'profile-design-root')} data-template="signal" data-long-profile-name={needsCompactProfileName(displayName(profile).split(/\s+/)[0], 8) || undefined} data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.signal.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><SignalDesktop {...props} /><SignalMobile {...props} /></main>
 }
 
 function directoryGroups(profile: Profile) {
@@ -262,5 +262,5 @@ function IndexMobile({ profile, presentation, preview }: Required<TemplateProps>
 export function IndexProfile({ profile, presentation, preview = false }: TemplateProps) {
   const props = { profile, presentation, preview }
   const hasCoverBackground = presentation.cover.backgroundEnabled && Boolean(presentation.cover.coverPath)
-  return <main className={cx(styles.shell, styles.indexShell, 'index-profile', 'profile-design-root')} data-template="index" data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.index.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><IndexDesktop {...props} /><IndexMobile {...props} /></main>
+  return <main className={cx(styles.shell, styles.indexShell, 'index-profile', 'profile-design-root')} data-template="index" data-long-profile-name={needsCompactProfileName(profile.full_name) || undefined} data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.index.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}><ProfileCoverBackground presentation={presentation} preview={preview} /><PreviewBadge preview={preview} /><IndexDesktop {...props} /><IndexMobile {...props} /></main>
 }

@@ -11,9 +11,8 @@ import { DraftPreview } from './draft-preview'
 import { useUnsavedChanges } from './use-unsaved-changes'
 import { PublicProfile } from '@/components/public-profile'
 import { PROFILE_PHOTO_MAX_BYTES } from '@/lib/profile/photo'
-import { normalizePresentation } from '@/lib/profile/presentation'
-import { PROFILE_TEMPLATE_OPTIONS } from '@/lib/profile/presentation'
-import { normalizeTemplateSettings } from '@/lib/profile/template-variants'
+import { normalizePresentation, PROFILE_TEMPLATE_OPTIONS } from '@/lib/profile/presentation'
+import { getTemplateVariants, normalizeTemplateSettings } from '@/lib/profile/template-variants'
 import { normalizeProfileLinkUrl, validateLinkInput } from '@/lib/profile/validation'
 import type { EditableProfile } from '@/lib/profile/validation'
 import { validateWhatsNext } from '@/lib/profile/whats-next'
@@ -292,7 +291,11 @@ export function DigitalProfileEditor({
   const [links, setLinks] = useState<EditableLink[]>(() => profile.profile_links.map((link, index) => ({ key: `saved-${link.id}-${index}`, label: link.label, url: link.url })))
   const [notice, setNotice] = useState('')
   const [fullPreview, setFullPreview] = useState(false)
-  const [mobileView, setMobileView] = useState('edit')
+  const [previewOpener, setPreviewOpener] = useState<HTMLButtonElement | null>(null)
+  const openFullPreview = (opener: HTMLButtonElement) => {
+    setPreviewOpener(opener)
+    setFullPreview(true)
+  }
   const [publishedHere, setPublishedHere] = useState(false)
   const status = publishedHere ? 'published' : profile.status
   const [error, setError] = useState('')
@@ -423,34 +426,50 @@ export function DigitalProfileEditor({
     profile_links: links.map((link, sort_order) => ({ id: link.key, profile_id: profile.id, label: link.label, url: normalizeProfileLinkUrl(link.url), sort_order })),
   }
 
+  const selectedTemplate = PROFILE_TEMPLATE_OPTIONS.find(({ id }) => id === draft.template)
+  const selectedLayout = getTemplateVariants(draft.template).find(({ id }) => id === draft.templateSettings[draft.template].variant)
+
   return <div className="digital-profile-shell">
-    <header className="digital-profile-topbar">
+    <header className="digital-profile-topbar" inert={fullPreview}>
       <Link className="digital-profile-brand" href="/dashboard"><b>iq</b><span><strong>Your dashboard</strong><small>DIGITAL PROFILE</small></span></Link>
-      <nav aria-label="Digital Profile navigation"><Link href="/dashboard">Dashboard</Link><button type="button" onClick={() => setFullPreview(true)}>Full preview</button><SignOutButton /></nav>
+      <nav aria-label="Digital Profile navigation"><Link href="/dashboard">Dashboard</Link><button type="button" onClick={(event) => openFullPreview(event.currentTarget)}>Full preview</button><SignOutButton /></nav>
     </header>
 
-    <main className="digital-profile-page">
+    <main className="digital-profile-page" inert={fullPreview}>
       <section className="digital-profile-intro">
-        <div><span>YOUR DIGITAL PROFILE</span><h1>Choose how<br />people meet you.</h1></div>
+        <div><span>YOUR DIGITAL PROFILE</span><h1>Edit your profile.</h1></div>
         <p>Edit your details, links, upcoming updates, and design together. {status === 'published' ? 'Save once to update your live profile.' : canPublish ? 'Save a private draft, then publish when it is ready.' : 'Your profile stays private until IQ Card reviews and approves it.'}</p>
       </section>
 
-      <nav className="digital-profile-section-nav" aria-label="Editor sections" onClick={(event) => { if (event.target instanceof Element && event.target.closest('a')) setMobileView('edit') }}><a href="#digital-profile-template-title">Template</a><a href="#digital-profile-photo-title">Photo</a><a href="#digital-profile-appearance-title">Background</a><a href="#identity">Details</a><a href="#links">Links</a><button type="button" aria-pressed={mobileView === 'edit'} onClick={() => setMobileView('edit')}>Edit</button><button type="button" aria-pressed={mobileView === 'preview'} onClick={() => setMobileView('preview')}>Preview</button></nav>
-      <div className="digital-profile-workspace" data-mobile-view={mobileView}>
-        <div className="digital-profile-controls">
-          <section className="digital-profile-panel" aria-labelledby="digital-profile-template-title">
-            <div className="digital-profile-panel-head"><span>01 · TEMPLATE</span><h2 id="digital-profile-template-title">Your presentation.</h2><p>Switch any time without losing your shared details or background settings.</p></div>
-            <div className="digital-profile-templates">
-              {PROFILE_TEMPLATE_OPTIONS.map((option) => <button key={option.id} type="button" aria-label={`${option.number} ${option.name}`} className={draft.template === option.id ? 'active' : ''} aria-pressed={draft.template === option.id} onClick={() => selectTemplate(option.id)}><span>{option.number}</span><strong>{option.name}</strong><small>{option.description}</small><i aria-hidden="true" /></button>)}
+      <nav className="digital-profile-section-nav" aria-label="Editor sections">
+        <a href="#digital-profile-template-title">Templates</a><a href="#digital-profile-live-preview">Preview</a><a href="#digital-profile-photo-title">Photo</a><a href="#digital-profile-appearance-title">Background</a><a href="#identity">Details</a><a href="#links">Links</a>
+      </nav>
+      <div className="digital-profile-workspace">
+        <section className="digital-profile-template-panel digital-profile-controls" aria-labelledby="digital-profile-template-title">
+          <div className="digital-profile-panel-head">
+            <span>01 · TEMPLATE</span><h2 id="digital-profile-template-title">Pick a template.</h2>
+            <p>Try any style with your own photo, details, and links. Trying a template does not change what visitors see.</p>
+          </div>
+          <div className="digital-profile-templates" role="group" aria-label="Profile templates">
+            {PROFILE_TEMPLATE_OPTIONS.map((option) => <button key={option.id} type="button" aria-label={`${option.number} ${option.name}`} aria-describedby={`template-description-${option.id}`} className={draft.template === option.id ? 'active' : ''} aria-pressed={draft.template === option.id} onClick={() => selectTemplate(option.id)}>
+              <strong>{option.name}</strong><small id={`template-description-${option.id}`}>{option.description}</small>
+            </button>)}
+          </div>
+          <LayoutVariantSelector template={draft.template} value={draft.templateSettings[draft.template].variant} onChange={selectVariant} />
+        </section>
+        <aside className="digital-profile-preview-column" id="digital-profile-live-preview" aria-label="Live profile preview">
+          <div className="digital-profile-preview-sticky">
+            <div className="digital-profile-preview-head">
+              <div><span>LIVE PREVIEW</span><strong role="status">{selectedTemplate?.name} · {selectedLayout?.label}</strong></div>
+              <button type="button" onClick={(event) => openFullPreview(event.currentTarget)}>Open full preview</button>
             </div>
-          </section>
-
-          <LayoutVariantSelector
-            template={draft.template}
-            value={draft.templateSettings[draft.template].variant}
-            onChange={selectVariant}
-          />
-
+            <section className="digital-profile-preview-frame" aria-label="Profile preview at phone width">
+              <div className="digital-profile-phone-screen" key={`${draft.template}:${selectedLayout?.id}`}>{!fullPreview ? <PublicProfile profile={previewProfile} presentation={draft} preview /> : null}</div>
+            </section>
+            <p>Only you can see these unsaved edits.</p>
+          </div>
+        </aside>
+        <div className="digital-profile-controls digital-profile-detail-controls">
           <DesignStudioControls design={draft.design} template={draft.template} onChange={updateDesign} />
 
           <section className="digital-profile-panel" aria-labelledby="digital-profile-photo-title">
@@ -510,23 +529,14 @@ export function DigitalProfileEditor({
           </section>
         </div>
 
-        <aside className="digital-profile-preview-column">
-          <div className="digital-profile-preview-sticky">
-            <div className="digital-profile-preview-head"><span>LIVE PREVIEW</span><strong>{PROFILE_TEMPLATE_OPTIONS.find(({ id }) => id === draft.template)?.number} {PROFILE_TEMPLATE_OPTIONS.find(({ id }) => id === draft.template)?.name}</strong></div>
-            <section className="digital-profile-phone" aria-label="Profile phone preview">
-              <div className="digital-profile-phone-screen"><PublicProfile profile={previewProfile} presentation={draft} preview /></div>
-            </section>
-            <p>{status === 'published' ? 'This is a preview of the edits you will publish with Save Changes.' : 'This draft stays private. Visitors will see it once publication is approved.'}</p>
-          </div>
-        </aside>
       </div>
     </main>
-    <div className="digital-profile-savebar"><span role="status">{dirty ? 'Unsaved changes' : 'All changes saved'}</span>              <form id="digital-profile-save" action={status === 'published' ? saveProfile : publish}>
+    <div className="digital-profile-savebar" inert={fullPreview}><span role="status">{dirty ? 'Unsaved changes' : 'All changes saved'}</span>              <form id="digital-profile-save" action={status === 'published' ? saveProfile : publish}>
                 <input type="hidden" name="profile" value={serializedProfile} readOnly />
                 <input type="hidden" name="links" value={serializedLinks} readOnly />
                 <input type="hidden" name="presentation" value={serializedDraft} readOnly />
 
               {status === 'published' ? <PendingButton className="digital-profile-button digital-profile-button--dark" idle="Save Changes" pending="Saving changes…" /> : <><PendingButton name="intent" value="draft" className="digital-profile-button digital-profile-button--light" idle="Save Draft" pending="Saving…" />{canPublish ? <PendingButton name="intent" value="publish" className="digital-profile-button digital-profile-button--dark" idle="Publish" pending="Publishing…" /> : null}</>}</form><p className="digital-profile-action-feedback" role={error ? 'alert' : 'status'} aria-live="polite">{error || notice}</p></div>
-    {fullPreview ? <DraftPreview profile={previewProfile} presentation={draft} onClose={() => setFullPreview(false)} /> : null}
+    {fullPreview ? <DraftPreview profile={previewProfile} presentation={draft} returnFocusTo={previewOpener} onClose={() => setFullPreview(false)} /> : null}
   </div>
 }

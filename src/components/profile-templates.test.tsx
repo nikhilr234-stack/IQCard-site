@@ -103,6 +103,19 @@ describe('additional public profile templates', () => {
     }
   })
 
+  it.each(['minimal', 'cover', 'studio', 'executive', 'signal', 'index'] as const)(
+    'keeps long names intact with a compact type treatment in %s',
+    (template) => {
+      const value = normalizePresentation({ draft: presentation(template) }).draft
+      const longName = renderToStaticMarkup(<PublicProfile profile={{ ...profile, full_name: 'Alexandria Chandrasekharan' }} presentation={value} />)
+      const shortName = renderToStaticMarkup(<PublicProfile profile={{ ...profile, full_name: 'Ada Lovelace' }} presentation={value} />)
+
+      expect(longName).toContain('data-long-profile-name="true"')
+      expect(longName).toContain(template === 'signal' ? '>Alexandria<' : '>Alexandria Chandrasekharan<')
+      expect(shortName).not.toContain('data-long-profile-name')
+    },
+  )
+
   it('keeps the existing composition hooks for each canonical default', () => {
     const defaults = [
       ['minimal', 'classic', 'public-profile-hero'],
