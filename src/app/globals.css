@@ -877,3 +877,29 @@ body:has(.digital-profile-shell) { background: #f5f5f3; color: #111113; }
 .onboarding-suggestions button:hover,.onboarding-suggestions button:focus-visible { border-color:#111; }
 .onboarding-suggestions small { color:#74747a; font-size:12px; }
 .onboarding-address #slug-help,.onboarding-address #slug-status { font-size:13px; line-height:1.5; }
+
+/* Owner dashboard: one saved profile palette, with the physical card in its own color. */
+.owner-center[data-owner-palette] {
+  background: radial-gradient(ellipse 94% 550px at 90% 3%, var(--owner-profile-glow), transparent),
+              var(--owner-profile-canvas);
+  --owner-line: rgba(16,16,20,.13);
+}
+.owner-center[data-owner-palette] .owner-center-hero h1 span {
+  color: var(--owner-profile-accent);
+  overflow-wrap: anywhere;
+}
+.owner-center[data-owner-palette] :is(.owner-center-hero p,.owner-hero-meta span,.owner-panel-head small) { color: #45454d; }
+.owner-center[data-owner-palette] :is(.owner-hero-meta button,.owner-identity-panel .owner-panel-head a) {
+  color: var(--owner-profile-accent);
+}
+.owner-center[data-owner-palette] .owner-identity-panel,
+.owner-center[data-owner-palette] .owner-module:not(.owner-editorial) { background: var(--owner-profile-surface); }
+.owner-center[data-owner-palette] .owner-card-panel {
+  background: linear-gradient(145deg,
+    color-mix(in srgb,#fff 88%,var(--owner-card-swatch)),
+    color-mix(in srgb,#fff 74%,var(--owner-card-swatch)));
+}
+.owner-center[data-owner-palette] .owner-card-stage {
+  border-radius: 20px;
+  background: color-mix(in srgb,#fff 69%,var(--owner-card-swatch));
+}
