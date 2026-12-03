@@ -91,6 +91,41 @@ describe('DigitalProfileEditor', () => {
     vi.clearAllMocks()
   })
 
+  it('pairs templates and layouts with a single real preview on the same page', async () => {
+    const workspace = host.querySelector('.digital-profile-workspace')!
+    expect(workspace.hasAttribute('data-mobile-view')).toBe(false)
+    const gallery = workspace.querySelector('[aria-label="Profile templates"]')!
+    expect(gallery.querySelectorAll('button')).toHaveLength(6)
+    const preview = workspace.querySelector('#digital-profile-live-preview')!
+    expect(preview.querySelector('.digital-profile-phone-screen')).not.toBeNull()
+    expect(workspace.querySelectorAll('.digital-profile-phone-screen')).toHaveLength(1)
+    expect(workspace.children[1]).toBe(preview)
+    expect(workspace.children[1].nextElementSibling?.querySelector('#digital-profile-photo-title')).not.toBeNull()
+
+    await act(async () => button(host, /03 Studio/i).click())
+    await act(async () => button(host, /Studio layout: Hero Project/i).click())
+    const rendered = preview.querySelector('[data-template="studio"]')!
+    expect(rendered.getAttribute('data-layout-variant')).toBe('hero-project')
+    expect(rendered.textContent).toContain('Ada Lovelace')
+    expect(preview.querySelector('[role="status"]')?.textContent).toContain('Studio · Hero Project')
+    expect(actions.saveDigitalProfileAction).not.toHaveBeenCalled()
+    expect(actions.publishAction).not.toHaveBeenCalled()
+  })
+
+  it('opens one unobstructed profile canvas and restores the preview opener on return', async () => {
+    const opener = button(host, /^Open full preview$/i)
+    opener.focus()
+    await act(async () => opener.click())
+    const dialog = host.querySelector('[role="dialog"]')!
+    expect(dialog.querySelector('[data-template="cover"]')).not.toBeNull()
+    expect(dialog.firstElementChild?.hasAttribute('data-draft-preview-content')).toBe(true)
+    expect(host.querySelectorAll('[id="cover-profile-name"]')).toHaveLength(1)
+    expect(host.querySelector('.digital-profile-page')?.hasAttribute('inert')).toBe(true)
+    await act(async () => button(host, /Close full preview/i).click())
+    expect(document.activeElement).toBe(opener)
+    expect(host.querySelector('.digital-profile-phone-screen [data-template="cover"]')).not.toBeNull()
+  })
+
   it('keeps sign out available from the profile editor', () => {
     const signOut = button(host, /^sign out$/i)
     expect(signOut.type).toBe('submit')
@@ -350,8 +385,8 @@ describe('DigitalProfileEditor', () => {
         index: { variant: 'directory' },
       },
     })
-    expect(host.querySelector('[aria-label="Profile phone preview"] .cover-profile--center')).not.toBeNull()
-    expect(host.querySelector('[aria-label="Profile phone preview"] .cover-profile-shell')?.getAttribute('style')).toContain('--cover-focal-y: 22%')
+    expect(host.querySelector('[aria-label="Profile preview at phone width"] .cover-profile--center')).not.toBeNull()
+    expect(host.querySelector('[aria-label="Profile preview at phone width"] .cover-profile-shell')?.getAttribute('style')).toContain('--cover-focal-y: 22%')
   })
 
   it('applies a preset to shared design only and keeps it as an unpublished draft', async () => {
