@@ -35,6 +35,10 @@
   .digital-profile-workspace .digital-profile-phone-screen [data-layout-variant="oversized-name"] .public-profile-identity h1 { font-size: calc(clamp(48px, 17cqw, 75px) * var(--profile-type-scale, 1)); }
 
 }
+/* Keep the preview’s narrower column from overriding long-name sizing. */
+.digital-profile-workspace .digital-profile-phone-screen .profile-design-root[data-long-profile-name] :is(.public-profile-identity,.cover-profile-nameplate) h1 {
+  font-size:calc(clamp(21px,7.4cqw,31px) * var(--profile-type-scale,1));
+}
 @media (max-width: 680px) {
   .digital-profile-workspace .digital-profile-phone-screen { height: auto; overflow: visible; }
   .digital-profile-preview-frame { overflow: clip; border-radius: 14px; box-shadow: none; }

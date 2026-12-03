@@ -1,6 +1,11 @@
 import type { Profile } from './types'
 import { isValidProfileLinkUrl } from './validation'
 
+/** Long unbroken name segments need a smaller display size on narrow profiles. */
+export function needsCompactProfileName(name: string, maxWordLength = 13) {
+  return name.split(/[\s-]+/u).some((word) => Array.from(word).length > maxWordLength)
+}
+
 export function safeExternalUrl(value: string) {
   try {
     const url = new URL(value)

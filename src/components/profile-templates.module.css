@@ -3,7 +3,7 @@
   --muted: #727278;
   --line: rgba(17, 17, 19, .1);
   --pink: #ff4f9a;
-  container-type: inline-size;
+  container: profile-template / inline-size;
   width: 100%;
   min-height: 100svh;
   overflow: hidden;
@@ -41,12 +41,12 @@
 .contactActions a:hover { color: var(--ink); transform: translateY(-1px); }
 .contactActionsLight a { border-color: rgba(255,255,255,.24); color: rgba(255,255,255,.78); }
 .textLinks { display: grid; gap: 8px; }
-.textLinks a { min-height: 58px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border: 1px solid var(--line); border-radius: 14px; transition: transform .22s cubic-bezier(.2,.72,.18,1), background-color .22s ease; }
+.textLinks a { min-width: 0; min-height: 58px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border: 1px solid var(--line); border-radius: 14px; transition: transform .22s cubic-bezier(.2,.72,.18,1), background-color .22s ease; }
 .textLinks a:hover { transform: translateY(-1px); background: #f7f7f5; }
 .textLinks a span:first-child { min-width: 0; }
 .textLinks strong, .textLinks small { display: block; }
-.textLinks .profile-link-label { font-size: 13px; }
-.textLinks small { max-width: 34ch; margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.textLinks :global(.profile-link-label) { flex: 1 1 auto; font-size: 13px; }
+.textLinks small { max-width: min(100%,34ch); margin-top: 3px; overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .textLinksCards { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
 .textLinksCards a { min-height: 82px; border: 0; background: #111; color: #fff; }
 .textLinksCards a:hover { background: #232326; }
@@ -142,7 +142,7 @@
 
 :global(.executive-profile[data-layout-variant="centered-card"]) .desktop { grid-template-columns: minmax(0,1fr); }
 :global(.executive-profile[data-layout-variant="centered-card"]) .executivePortrait { min-height: 48svh; }
-:global(.executive-profile[data-layout-variant="centered-card"]) .executivePhoto { min-height: 48svh; }
+:global(.executive-profile[data-layout-variant="centered-card"]) .desktop .executivePhoto { min-height: 48svh; }
 :global(.executive-profile[data-layout-variant="centered-card"]) .executiveCopy { min-height: auto; align-items: center; text-align: center; }
 :global(.executive-profile[data-layout-variant="centered-card"]) .executiveCopy h1 { max-width: 18ch; }
 :global(.executive-profile[data-layout-variant="compact-board"]) .desktop { grid-template-columns: minmax(300px,.72fr) minmax(0,1.28fr); }
@@ -158,23 +158,39 @@
 :global(.index-profile[data-layout-variant="compact-stack"]) .desktop { grid-template-columns: minmax(280px,.48fr) minmax(0,1.52fr); }
 :global(.index-profile[data-layout-variant="compact-stack"]) .indexMain { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto auto; gap: 22px; }
 :global(.index-profile[data-layout-variant="compact-stack"]) .directory { grid-column: 1; grid-row: auto; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
-:global(.index-profile[data-layout-variant="compact-stack"]) .directory .textLinks a { min-height: 48px; padding-block: 7px; }
+:global(.index-profile[data-layout-variant="compact-stack"]) .directory .textLinks a { min-width: 0; min-height: 48px; padding-block: 7px; }
 :global(.index-profile[data-layout-variant="grid-index"]) .directory { grid-template-columns: repeat(2,minmax(0,1fr)); }
 :global(.index-profile[data-layout-variant="grid-index"]) .directory section { padding: 16px; border: 1px solid var(--line); border-radius: 18px; }
 
-@container (max-width: 760px) {
-  :global(.studio-profile[data-layout-variant="split-canvas"]) .mobile .projectGrid { grid-template-columns: 1fr; }
+@container profile-template (max-width: 760px) {
+  :global(.studio-profile[data-layout-variant="hero-project"]) .mobile .projectGrid .project { display:grid; grid-template-columns:72px minmax(0,1fr); }
+  :global(.studio-profile[data-layout-variant="hero-project"]) .mobile .projectGrid .projectVisual { min-height:76px; }
+  :global(.studio-profile[data-layout-variant="split-canvas"]) .mobile .projectGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  :global(.studio-profile[data-layout-variant="split-canvas"]) .mobile .projectFeatured .projectVisual { min-height:185px; }
+  :global(.studio-profile) .mobile .projectGrid .projectCopy strong { padding-right:0; }
   :global(.executive-profile[data-layout-variant="centered-card"]) .mobile { text-align: center; }
   :global(.executive-profile[data-layout-variant="centered-card"]) .mobile .executivePhoto { width: min(78%,360px); align-self: center; }
-  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile .textLinks { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  :global(.signal-profile[data-layout-variant="type-first"]) .signalMobileHero { height: 210px; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile { display:grid; grid-template-columns:minmax(0,.36fr) minmax(0,1fr); column-gap:12px; align-content:start; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile > * { grid-column:1/-1; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile > .executivePhoto { grid-column:1; border-radius:14px; align-self:start; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .executiveMobileCopy { grid-column:2; min-width:0; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .executiveMobileCopy .kicker { margin-top:0; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .executiveMobileCopy h1 { font-size:calc(clamp(22px,8cqw,36px) * var(--profile-type-scale,1)); }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile .textLinks { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  :global(.signal-profile[data-layout-variant="type-first"]) .mobile .header { order:-3; }
+  :global(.signal-profile[data-layout-variant="type-first"]) .signalMobileName { order:-2; }
+  :global(.signal-profile[data-layout-variant="type-first"]) .signalMobileTitle { order:-1; margin-bottom:16px; }
+  :global(.signal-profile[data-layout-variant="type-first"]) .signalMobileHero { height:210px; }
+  :global(.signal-profile[data-layout-variant="split-signal"]) .signalMobileHero { height:220px; }
+  :global(.signal-profile[data-layout-variant="split-signal"]) .signalMobileHero > i { border-radius:14px; transform:none; }
+  :global(.signal-profile[data-layout-variant="split-signal"]) .signalMobileHero .signalPhoto { width:67%; border-radius:16px; }
   :global(.index-profile[data-layout-variant="compact-stack"]) .mobile .directory { grid-template-columns: 1fr; gap: 18px; }
   :global(.index-profile[data-layout-variant="grid-index"]) .mobile .directory { grid-template-columns: 1fr; }
 }
 
 @keyframes templateReveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-@container (max-width: 760px) {
+@container profile-template (max-width: 760px) {
   .desktop { display: none; }
   .mobile { display: flex; flex-direction: column; }
   .mobile .header { margin-bottom: 28px; }
@@ -199,7 +215,11 @@
   .executiveMobileCopy h2 { margin: 17px 0 0; font-size: 18px; font-weight: 500; letter-spacing: -.03em; }
   .executiveMobileCopy .tagline { margin: 8px 0 0; font-size: 13px; }
   .executiveMobileCopy .executiveBio { margin-top: 18px; font-size: 13px; }
-  .mobile > .textLinks { margin-top: 20px; }
+  .mobile > .textLinks { margin-top:20px; grid-template-columns:minmax(0,1fr); }
+  .mobile .textLinks a { gap:8px; }
+  .mobile .textLinks :global(.profile-link-arrow) { flex:0 0 auto; margin-left:0; }
+  :global(.executive-profile[data-long-profile-name]) .executiveMobileCopy h1 { font-size:calc(clamp(22px,8cqw,38px) * var(--profile-type-scale,1)); }
+  :global(.signal-profile[data-long-profile-name]) .signalMobileName { font-size:calc(clamp(27px,13cqw,63px) * var(--profile-type-scale,1)); }
   .signalMobileHero { height: 280px; position: relative; overflow: hidden; }
   .signalMobileHero > span { position: absolute; z-index: 2; top: 10px; left: 0; font-size: 10px; font-weight: 700; line-height: 1.5; letter-spacing: .15em; }
   .signalMobileHero > i { width: 62%; height: 88%; top: 5%; }
@@ -219,7 +239,31 @@
   :global(.index-profile[data-photo-size="large"]) .indexIdentity { grid-template-columns:103px minmax(0,1fr); }
 }
 
-@container (min-width: 761px) and (max-width: 1000px) {
+@container profile-template (max-width: 350px) {
+  :global(.studio-profile[data-long-profile-name]) .mobileIdentity,
+  :global(.index-profile[data-long-profile-name]) .indexIdentity { grid-template-columns:minmax(0,1fr); gap:10px; }
+  :global(.executive-profile[data-layout-variant="compact-board"][data-long-profile-name]) .mobile { grid-template-columns:minmax(0,.27fr) minmax(0,1fr); }
+  :global(.executive-profile[data-layout-variant="compact-board"][data-long-profile-name]) .executiveMobileCopy h1 { font-size:20px; }
+  :global(.executive-profile[data-layout-variant="compact-board"]) .mobile .textLinks { grid-template-columns:minmax(0,1fr); }
+  .mobile .contactActions a { min-height:44px; padding-inline:10px; gap:6px; }
+}
+
+@container profile-template (min-width: 761px) {
+  :global(.profile-design-root[data-long-profile-name]) .desktop :is(.identity,.executiveCopy,.signalTitle,.indexIdentity > div:last-child) {
+    min-width:0; container-type:inline-size;
+  }
+  :global(.profile-design-root[data-long-profile-name]) .desktop :is(.identity,.executiveCopy) h1 {
+    width:100%; max-width:none; font-size:calc(clamp(24px,10.5cqw,68px) * var(--profile-type-scale,1));
+  }
+  :global(.signal-profile[data-long-profile-name]) .desktop .signalTitle h1 {
+    font-size:calc(clamp(36px,15cqw,122px) * var(--profile-type-scale,1));
+  }
+  :global(.index-profile[data-long-profile-name]) .desktop .indexIdentity h1 {
+    font-size:calc(clamp(16px,10cqw,36px) * var(--profile-type-scale,1));
+  }
+}
+
+@container profile-template (min-width: 761px) and (max-width: 1000px) {
   .studioShell .desktop { grid-template-columns: minmax(230px,.72fr) minmax(0,1.28fr); }
   .studioWork { padding-inline: 28px; grid-template-columns: minmax(0,1fr) minmax(170px,.72fr); }
   .executiveShell .desktop { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }

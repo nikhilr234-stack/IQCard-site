@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
-import { buildPublicProfileView } from '@/lib/profile/public-profile'
+import { buildPublicProfileView, needsCompactProfileName } from '@/lib/profile/public-profile'
 import { ProfileLinkList } from '@/components/profile-link-list'
 import { ProfileWhatsNext } from '@/components/profile-whats-next'
 import { getProfileDesignDataAttributes, getProfileDesignStyle } from '@/lib/profile/design'
@@ -40,7 +40,7 @@ export function CoverProfile({ profile, presentation, preview = false }: CoverPr
     '--cover-focal-y': `${cover.focalY}%`,
   }
 
-  return <main className={`cover-profile-shell cover-profile--${cover.alignment} profile-design-root`} data-template="cover" data-cover-background={String(Boolean(coverUrl))} data-layout-variant={presentation.templateSettings.cover.variant} style={style} {...getProfileDesignDataAttributes(presentation.design)}>
+  return <main className={`cover-profile-shell cover-profile--${cover.alignment} profile-design-root`} data-template="cover" data-long-profile-name={needsCompactProfileName(profile.full_name) || undefined} data-cover-background={String(Boolean(coverUrl))} data-layout-variant={presentation.templateSettings.cover.variant} style={style} {...getProfileDesignDataAttributes(presentation.design)}>
     <div className={`cover-profile-wallpaper${coverUrl ? '' : ' is-fallback'}`} aria-hidden="true" data-profile-cover-background={coverUrl ? '' : undefined}>
       {coverUrl ? <Image
         src={coverUrl}

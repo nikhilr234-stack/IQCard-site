@@ -3,7 +3,7 @@ import Image from 'next/image'
 
 import { PublicProfileMenu } from '@/components/public-profile-menu'
 import { ProfileCoverBackground } from '@/components/profile-cover-background'
-import { buildPublicProfileView } from '@/lib/profile/public-profile'
+import { buildPublicProfileView, needsCompactProfileName } from '@/lib/profile/public-profile'
 import { ProfileLinkList } from '@/components/profile-link-list'
 import { ProfileWhatsNext } from '@/components/profile-whats-next'
 import { getProfileDesignDataAttributes, getProfileDesignStyle } from '@/lib/profile/design'
@@ -15,7 +15,7 @@ export function PublicProfileCard({ profile, presentation, preview = false }: { 
 
   const hasCoverBackground = presentation.cover.backgroundEnabled && Boolean(presentation.cover.coverPath)
 
-  return <main className="public-profile-shell profile-design-root" data-template="minimal" data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.minimal.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}>
+  return <main className="public-profile-shell profile-design-root" data-template="minimal" data-long-profile-name={needsCompactProfileName(profile.full_name) || undefined} data-cover-background={String(hasCoverBackground)} data-layout-variant={presentation.templateSettings.minimal.variant} style={getProfileDesignStyle(presentation.design)} {...getProfileDesignDataAttributes(presentation.design)}>
     <ProfileCoverBackground presentation={presentation} preview={preview} />
     <div className="public-profile-page">
       {preview ? <div className="public-preview-badge">Private preview</div> : null}
