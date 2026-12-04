@@ -883,9 +883,18 @@ body:has(.digital-profile-shell) { background: #f5f5f3; color: #111113; }
 
 /* Owner dashboard: one saved profile palette, with the physical card in its own color. */
 .owner-center[data-owner-palette] {
+  /* Let the theme fill the viewport without widening the dashboard content. */
+  --owner-center-gutter: 28px;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  padding-inline: max(var(--owner-center-gutter), calc((100% - 1480px) / 2 + var(--owner-center-gutter)));
   background: radial-gradient(ellipse 94% 550px at 90% 3%, var(--owner-profile-glow), transparent),
               var(--owner-profile-canvas);
   --owner-line: rgba(16,16,20,.13);
+}
+@media (max-width: 720px) {
+  .owner-center[data-owner-palette] { --owner-center-gutter: 12px; }
 }
 .owner-center[data-owner-palette] .owner-center-hero h1 span {
   color: var(--owner-profile-accent);
