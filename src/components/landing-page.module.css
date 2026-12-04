@@ -63,6 +63,8 @@
 .includedProfile { background:var(--soft); }
 .flatCard { width:min(365px,100%); aspect-ratio:1.585; background:#232323; color:#fff; border-radius:12px; position:relative; box-shadow:0 20px 32px -16px #00000035; transform:rotate(-2deg); margin:22px 0 41px; }
 .cardMark { position:absolute; left:7.5%; top:9%; font-size:39px; font-weight:750; letter-spacing:-.09em; line-height:1; }
+.flatCardTravertine { background:#e7dfd2 url("/customize/surfaces/v2/travertine.webp") center/cover no-repeat; color:#171717; }
+.flatCardTravertine>svg { color:#4b4844; }
 .flatCard strong { position:absolute; bottom:10%; left:7.5%; font-size:26px; letter-spacing:-.035em; font-weight:600; }
 .flatCard>svg { position:absolute; bottom:12%; right:8%; width:18px; height:18px; color:#aaa; }
 .includedCaption { align-self:stretch; border-top:1px solid #dedee2; padding-top:24px; margin-top:auto; }
