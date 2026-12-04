@@ -6,18 +6,19 @@ import { describe, expect, it } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { LiveOwnerCenter } from './live-owner-center'
-import type { ProfileStatus } from '@/lib/profile/types'
+import { normalizeDesign } from '@/lib/profile/design'
+import type { CoverPresentation, ProfileStatus } from '@/lib/profile/types'
 
-function renderOwner(status: ProfileStatus) {
+function renderOwner(status: ProfileStatus, photoUrl: string | null = null, presentation?: CoverPresentation) {
   const host = document.createElement('div')
   host.innerHTML = renderToStaticMarkup(createElement(LiveOwnerCenter, {
     profile: {
       id: 'profile-1', owner_id: 'owner-1', slug: 'ada', status, full_name: 'Ada Lovelace',
       headline: '', tagline: '', bio: '', phone: '', email: 'ada@example.com', whatsapp: '', location: '',
       public_email_visible: false, phone_visible: false, whatsapp_visible: false, location_visible: false,
-      photo_path: null, published_at: null, profile_links: [],
+      photo_path: null, photo_url: photoUrl, published_at: null, profile_links: [],
     },
-    presentation: { template: 'minimal', cover: { coverPath: null, photoPathOverride: null, overlay: 0, focalY: 50, alignment: 'center' } },
+    presentation: presentation ?? { template: 'minimal', cover: { coverPath: null, photoPathOverride: null, overlay: 0, focalY: 50, alignment: 'center' } },
     savedDesign: null, siteUrl: 'https://preview.example.com', onEditDetails: () => {},
   }))
   return host
@@ -107,6 +108,30 @@ describe('live owner center', () => {
     expect(ownerCenter).toContain('profile.photo_url')
     expect(ownerCenter).toContain('owner-profile-photo')
   })
+
+  it('crops the original photo without stretching it and respects the saved frame', () => {
+    const design = normalizeDesign({ profile: { photoShape: 'circle', photoSize: 'large' } })
+    const host = renderOwner('published', '/test-wide-portrait.webp', {
+      template: 'cover', design,
+      cover: { coverPath: null, photoPathOverride: null, overlay: 0, focalY: 20, alignment: 'center' },
+    })
+    const frame = host.querySelector('.owner-profile-photo')
+    const photo = frame?.querySelector('img')
+    expect(photo?.getAttribute('src')).toBe('/test-wide-portrait.webp')
+    expect(photo?.style.objectFit).toBe('cover')
+    expect(photo?.style.objectPosition).toBe('center')
+    expect(frame?.getAttribute('data-photo-shape')).toBe('circle')
+    expect(frame?.closest('.has-photo')?.getAttribute('data-photo-size')).toBe('large')
+  })
+
+  it.each([['cover', '/api/profile-photo?path=owner%2Fcover.webp'], ['minimal', '/test-account-portrait.webp']] as const)(
+    'shows the correct portrait for the %s template', (template, expected) => {
+      const host = renderOwner('published', '/test-account-portrait.webp', {
+        template, cover: { coverPath: null, photoPathOverride: 'owner/cover.webp', overlay: 0, focalY: 50, alignment: 'center' },
+      })
+      expect(host.querySelector('.owner-profile-photo img')?.getAttribute('src')).toBe(expected)
+    },
+  )
 
   it('passes the exact saved card directly to the one owner dashboard', () => {
     const editor = readFileSync(resolve(process.cwd(), 'src/app/dashboard/profile-editor.tsx'), 'utf8')
