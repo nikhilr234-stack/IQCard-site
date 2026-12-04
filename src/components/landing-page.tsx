@@ -35,8 +35,7 @@ export function LandingPage() {
           </div>
           <figure className={styles.heroVisual}>
             <p className={styles.tapNote}><i aria-hidden="true" /> A tap opens your profile.</p>
-            <img src="/homepage/card-and-profile-demo.svg" alt="Illustration of a walnut-finish IQ Card and fictional digital profile for Adam Randy" width={1254} height={1254} style={{ width: '100%', height: 'auto' }} />
-            <figcaption>Illustrative card &amp; profile</figcaption>
+            <img src="/homepage/Srikanth%20Marble%20Card%20and%20Profile%20Phone.png" alt="Personalised IQ Card beside a phone displaying its connected digital profile" width={1522} height={1033} style={{ width: '100%', height: 'auto' }} />
           </figure>
         </section>
         <section id="how-it-works" className={styles.stepsSection} aria-labelledby="steps-heading">
