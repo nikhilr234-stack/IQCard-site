@@ -134,6 +134,7 @@ export function normalizeStoredConfiguration(value, { allowLegacyMarble = false 
       (input.customColor != null && customColor === null) || !fineTune ||
       logoPlacementInvalid || (requestedCustomLogo && logo.mode !== 'custom')) return null
   return {
+    ...(input.frontLayout === 'left-v1' ? { frontLayout: 'left-v1' } : {}),
     step,
     core,
     material,
