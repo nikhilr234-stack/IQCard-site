@@ -49,6 +49,11 @@ function payloadWith(configuration: Record<string, unknown>) {
   }
 }
 
+it('preserves the left-layout marker for new artwork, without assigning it to historical records', () => {
+  const configuration = { material: 'Walnut', identity: { name: 'Sample Owner', tone: 'dark', composition: 'signature' }, backLayout: 'pure' }
+  expect(canonicalizeCardPayload({ schemaVersion: '1.0', configuration: { ...configuration, frontLayout: 'left-v1' } })?.configuration.frontLayout).toBe('left-v1')
+  expect(canonicalizeCardPayload({ schemaVersion: '1.0', configuration })?.configuration).not.toHaveProperty('frontLayout')
+})
 describe('canonical card payload', () => {
   it('normalizes selections and rebuilds pricing and manufacturing without client-derived or unknown fields', () => {
     const result = canonicalizeCardPayload(basePayload)

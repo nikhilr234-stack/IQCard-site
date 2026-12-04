@@ -101,7 +101,10 @@
   .mini-card{position:relative;display:block;width:100%;aspect-ratio:1.586;border-radius:12px;background:linear-gradient(125deg,#8a5528,#d0a064 44%,#89562d);overflow:hidden;color:#15110d;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}.mini-card b,.mini-card span{position:absolute;font-style:normal}.mini-card b{font-size:14px;letter-spacing:-.12em}.mini-card span{font-size:8px;font-weight:700;letter-spacing:-.05em}.mini-signature b{left:10px;top:9px}.mini-signature span{left:10px;bottom:9px}.mini-editorial b{right:9px;top:8px;font-size:9px}.mini-editorial span{left:8px;bottom:8px;font-size:13px;max-width:88%;line-height:.85}.mini-minimal b{left:9px;top:8px;font-size:8px}.mini-minimal span{left:9px;bottom:9px;font-size:6px}.mini-centered b{left:50%;top:10px;transform:translateX(-50%);font-size:8px}.mini-centered span{left:50%;top:50%;transform:translate(-50%,-50%);font-size:8px;white-space:nowrap}.mini-statement b{right:10px;top:9px;font-size:8px}.mini-statement span{left:10px;bottom:5px;font-size:18px;letter-spacing:-.09em;white-space:nowrap}
   .composition-editorial .card-name{font-size:clamp(52px,7vw,76px);max-width:90%;bottom:27px}.composition-editorial .card-logo{left:auto;right:34px;font-size:34px}.composition-minimal .card-name{font-size:26px;bottom:32px}.composition-minimal .card-logo{font-size:30px}.composition-centered .card-name{left:50%;bottom:auto;top:50%;transform:translate(calc(-50% + var(--name-user-x,0px)),calc(-50% + var(--name-user-y,0px))) scale(var(--name-user-scale,1)) translateZ(var(--craft-depth));transform-origin:center;text-align:var(--name-align,center);max-width:86%}.composition-centered .card-logo{left:50%;right:auto;transform:translateX(-50%);font-size:30px}.composition-statement .card-name{font-size:clamp(58px,8vw,88px);bottom:18px;left:24px;max-width:94%;letter-spacing:-.085em}.composition-statement .card-logo{left:auto;right:30px;font-size:30px}
   .name-align-center:not(.composition-centered) .card-name{left:50%;right:auto;transform:translate(calc(-50% + var(--name-user-x,0px)),var(--name-user-y,0px)) scale(var(--name-user-scale,1)) translateZ(var(--craft-depth));transform-origin:center bottom;text-align:center}.name-align-right:not(.composition-centered) .card-name{left:auto;right:34px;transform:translate(var(--name-user-x,0px),var(--name-user-y,0px)) scale(var(--name-user-scale,1)) translateZ(var(--craft-depth));transform-origin:right bottom;text-align:right}
-  .iq-card.standard-front-layout .card-front .card-name{left:34px;right:auto;top:auto;bottom:30px;max-width:83%;transform:translate(0,var(--name-user-y,0px)) scale(var(--name-user-scale,1)) translateZ(var(--craft-depth));transform-origin:left bottom;text-align:left}
+  .iq-card.standard-front-layout .card-front .card-name{left:34px;right:auto;top:auto;bottom:30px;max-width:calc(83% / var(--name-user-scale,1));white-space:normal;overflow-wrap:anywhere;transform:translate(0,var(--name-user-y,0px)) scale(var(--name-user-scale,1)) translateZ(var(--craft-depth));transform-origin:left bottom;text-align:left}
+  .standard-front-layout .card-back .back-iq{left:33px;right:auto}
+  .standard-front-layout.has-branded-back .card-back .back-name{top:auto;bottom:55px;max-width:80%;overflow-wrap:anywhere}
+  .standard-front-layout.has-custom-logo .card-front .card-micro{display:none}
   .fine-tune{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.fine-tune summary{cursor:pointer;font-size:11px;font-weight:600;list-style:none;padding:8px 0}.fine-tune summary::-webkit-details-marker{display:none}.fine-tune summary:after{content:"+";float:right;color:#8b8b90}.fine-tune[open] summary:after{content:"−"}.fine-tune input[type="range"]{width:100%;accent-color:#111}
   .upload-card{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:17px;background:#fafafa}.upload-card label{display:block;font-size:11px;font-weight:600;margin-bottom:9px}.upload-card input{display:block;width:100%;font-size:10px}.upload-card span{display:block;margin-top:8px;font-size:9px;color:#8a8a90;line-height:1.4}.custom-logo-preview{position:absolute;left:34px;top:30px;width:68px;height:68px;object-fit:contain;object-position:left top;display:none;transform:translate(var(--logo-user-x,0px),var(--logo-user-y,0px)) scale(var(--logo-user-scale,1));transform-origin:left top;filter:var(--logo-filter,none)}
   .back-name,.back-iq,.back-custom-logo{position:absolute;display:none}.back-name{left:33px;top:31px;font-size:17px;font-weight:700;letter-spacing:-.045em}.back-iq{right:32px;top:29px;font-size:32px;font-weight:700;letter-spacing:-.12em}.back-custom-logo{right:30px;top:28px;width:66px;height:66px;object-fit:contain;object-position:right top}.back-layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.back-layout-choice{border:1px solid var(--line);border-radius:15px;background:#fff;padding:12px;text-align:left;cursor:pointer}.back-layout-choice[aria-pressed="true"]{border-color:#111;background:#fafafa}.back-layout-choice strong{display:block;font-size:11px}.back-layout-choice span{display:block;font-size:9px;color:#888;margin-top:4px;line-height:1.35}.side-switch{margin-bottom:2px}
@@ -300,9 +303,8 @@
         <details class="fine-tune" id="fineTuneLogo">
           <summary>Additional logo placement</summary>
           <div class="control-group"><div class="section-label"><span>Scale</span><span id="logoScaleValue">1.00×</span></div><input id="logoScaleRange" type="range" min="0.5" max="2" step="0.01" value="1"></div>
-          <div class="control-group"><div class="section-label"><span>Horizontal position</span><span id="logoXValue">0</span></div><input id="logoXRange" type="range" min="-50" max="50" step="1" value="0"></div>
+          <div class="control-group"><div class="section-label"><span>Horizontal position</span><span id="logoXValue">0</span></div><input id="logoXRange" type="range" min="-50" max="0" step="1" value="0"></div>
           <div class="control-group"><div class="section-label"><span>Vertical position</span><span id="logoYValue">0</span></div><input id="logoYRange" type="range" min="-40" max="40" step="1" value="0"></div>
-          <div class="control-group"><div class="section-label"><span>Alignment</span><span>anchor</span></div><div class="segmented"><button type="button" class="choice" data-logo-align="left" aria-pressed="true">Left</button><button type="button" class="choice" data-logo-align="center" aria-pressed="false">Center</button><button type="button" class="choice" data-logo-align="right" aria-pressed="false">Right</button></div></div>
         </details>
       </section>
       <section class="panel" data-step="craft" aria-label="Craft">
@@ -502,13 +504,21 @@
     }
   }
 
-  // The shop's front layout is not a migration of saved cards or print proofs.
+  // Stored versions stay intact. New saves opt in so their later print proofs match.
+  const usesStandardLayout = config => !printMode || config.frontLayout === 'left-v1';
+  const includesBrandedBack = config => config.backLayout === 'branded' || config.backLayout === 'custom';
+  const fixedIqMark = config => ({ ...config, logo: { ...config.logo, mode: 'iq', scale: 1, align: 'left', x: 0, y: 0 } });
+
   function storefrontFrontLayout(config){
-    if(printMode) return config;
+    if(!usesStandardLayout(config)) return config;
+    const logo = config.logo.mode === 'custom'
+      ? { ...config.logo, align: 'right', x: Math.min(0, config.logo.x) }
+      : fixedIqMark(config).logo;
     return {
       ...config,
+      frontLayout: 'left-v1',
       identity: { ...config.identity, fineTune: { ...config.identity.fineTune, align: 'left', x: 0 } },
-      logo: config.logo.mode === 'iq' ? { ...config.logo, align: 'left', x: 0 } : config.logo,
+      logo,
     };
   }
 
@@ -764,18 +774,30 @@
       config = storefrontFrontLayout(config);
       const c=this.frontDecalCanvas,ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(c.width/1600,0,0,c.height/1000,0,0);ctx.globalAlpha=1;
       const stepIndex=STEPS.indexOf(config.step);if(stepIndex>=0&&stepIndex<STEPS.indexOf('identity'))return;
+      const standard=usesStandardLayout(config);
       const layout=config.identity.composition,scale=config.identity.fineTune.nameScale,xOffset=config.identity.fineTune.x*2.5,yOffset=config.identity.fineTune.y*2.5;
       const specs={signature:{x:105,y:910,font:104,logoX:105,logoY:86,logoSize:108,logoAlign:'left'},editorial:{x:105,y:910,font:148,logoX:1495,logoY:86,logoSize:70,logoAlign:'right'},minimal:{x:105,y:910,font:56,logoX:105,logoY:86,logoSize:62,logoAlign:'left'},centered:{x:800,y:555,font:98,logoX:800,logoY:86,logoSize:62,logoAlign:'center'},statement:{x:70,y:930,font:170,logoX:1490,logoY:82,logoSize:62,logoAlign:'right'}};
-      const s=specs[layout]||specs.signature;let x=s.x+xOffset,y=s.y+yOffset,align=config.identity.fineTune.align||'left';if(!printMode){x=105;y=910+yOffset;}else if(layout==='centered')align='center';else if(align==='center')x=800+xOffset;else if(align==='right')x=1490+xOffset;
-      ctx.save();this.applyCraftTextStyle(ctx,config);ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.font=`700 ${Math.round(s.font*scale)}px Helvetica,Arial,sans-serif`;ctx.fillText(config.identity.name||'',x,y);ctx.restore();
-      let lx=s.logoX+config.logo.x*2.5,ly=s.logoY+config.logo.y*2.5,lalign=config.logo.align||s.logoAlign;if(config.logo.align==='center')lx=800+config.logo.x*2.5;else if(config.logo.align==='right')lx=1490+config.logo.x*2.5;if(!printMode&&config.logo.mode==='iq')lx=105;this.drawLogo(ctx,config,lx,ly,s.logoSize,lalign);
-      ctx.save();ctx.globalAlpha=.58;ctx.fillStyle=config.identity.tone==='light'?'#f5f0e6':'#171615';ctx.font='600 20px Helvetica,Arial,sans-serif';ctx.textAlign=config.logo.align==='right'?'left':'right';ctx.textBaseline='top';ctx.fillText('NFC / IQ 01',config.logo.align==='right'?105:1490,92);ctx.restore();
+      const s=specs[layout]||specs.signature;let x=s.x+xOffset,y=s.y+yOffset,align=config.identity.fineTune.align||'left';if(standard){x=105;y=910+yOffset;}else if(layout==='centered')align='center';else if(align==='center')x=800+xOffset;else if(align==='right')x=1490+xOffset;
+      ctx.save();this.applyCraftTextStyle(ctx,config);ctx.textBaseline='alphabetic';ctx.textAlign=align;ctx.font=`700 ${Math.round(s.font*scale)}px Helvetica,Arial,sans-serif`;if(standard)ctx.fillText(config.identity.name||'',x,y,1390);else ctx.fillText(config.identity.name||'',x,y);ctx.restore();
+      if(standard){
+        this.drawLogo(ctx,fixedIqMark(config),105,86,s.logoSize,'left');
+        if(config.logo.mode==='custom') this.drawLogo(ctx,config,1490+config.logo.x*2.5,86+config.logo.y*2.5,s.logoSize,'right');
+      } else {
+        let lx=s.logoX+config.logo.x*2.5,ly=s.logoY+config.logo.y*2.5,lalign=config.logo.align||s.logoAlign;if(config.logo.align==='center')lx=800+config.logo.x*2.5;else if(config.logo.align==='right')lx=1490+config.logo.x*2.5;this.drawLogo(ctx,config,lx,ly,s.logoSize,lalign);
+      }
+      if(!standard || config.logo.mode!=='custom'){
+        ctx.save();ctx.globalAlpha=.58;ctx.fillStyle=config.identity.tone==='light'?'#f5f0e6':'#171615';ctx.font='600 20px Helvetica,Arial,sans-serif';ctx.textAlign=config.logo.align==='right'?'left':'right';ctx.textBaseline='top';ctx.fillText('NFC / IQ 01',config.logo.align==='right'?105:1490,92);ctx.restore();
+      }
     }
     drawBackDecal(config){
       const c=this.backDecalCanvas,ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(c.width/1600,0,0,c.height/1000,0,0);ctx.globalAlpha=1;const light=config.identity.tone==='light';
       ctx.save();this.applyCraftTextStyle(ctx,config);ctx.font='700 34px Helvetica,Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText('TAP TO CONNECT',105,910);ctx.restore();
-      if(config.backLayout==='identity'||config.backLayout==='custom'){ctx.save();this.applyCraftTextStyle(ctx,config);ctx.font='700 72px Helvetica,Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(config.identity.name||'',105,100);ctx.restore();}
-      if(config.backLayout==='branded'||config.backLayout==='custom')this.drawLogo(ctx,config,1490,86,74,'right');
+      const standard=usesStandardLayout(config), branded=includesBrandedBack(config);
+      if(config.backLayout==='identity'||config.backLayout==='custom'){ctx.save();this.applyCraftTextStyle(ctx,config);ctx.font='700 72px Helvetica,Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';if(standard)ctx.fillText(config.identity.name||'',105,branded?745:100,1390);else ctx.fillText(config.identity.name||'',105,100);ctx.restore();}
+      if(branded){
+        if(standard) this.drawLogo(ctx,fixedIqMark(config),105,86,74,'left');
+        if(!standard||config.logo.mode==='custom') this.drawLogo(ctx,config,1490,86,74,'right');
+      }
       ctx.save();ctx.globalAlpha=.44;ctx.fillStyle=light?'#f5f0e6':'#171615';ctx.font='600 18px Helvetica,Arial,sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('IQ / NFC',1490,920);ctx.restore();
     }
     updateDecals(config){
@@ -1002,7 +1024,10 @@
 
   function renderCard(config) {
     config = storefrontFrontLayout(config);
-    card.classList.toggle('standard-front-layout', !printMode);
+    const standard=usesStandardLayout(config);
+    card.classList.toggle('standard-front-layout', standard);
+    card.classList.toggle('has-branded-back', includesBrandedBack(config));
+    card.classList.toggle('has-custom-logo', config.logo.mode==='custom');
     const palette = corePalette[config.core];
     root.style.setProperty('--core-tone', palette.core);
     root.style.setProperty('--adhesive-tone', palette.adhesive);
@@ -1040,13 +1065,14 @@
     const iqLogo = card.querySelector('.card-front .card-logo');
     const customLogo = document.getElementById('customLogoPreview');
     if(iqLogo) {
-      iqLogo.style.display = config.logo.mode === 'custom' ? 'none' : '';
-      const align = config.logo.align;
+      iqLogo.style.display = !standard && config.logo.mode === 'custom' ? 'none' : '';
+      const mark = standard ? fixedIqMark(config).logo : config.logo;
+      const align = mark.align;
       iqLogo.style.left = align === 'right' ? 'auto' : align === 'center' ? '50%' : '34px';
       iqLogo.style.right = align === 'right' ? '34px' : 'auto';
       iqLogo.style.transform = align === 'center'
-        ? `translate(calc(-50% + ${config.logo.x}px),${config.logo.y}px) scale(${config.logo.scale})`
-        : `translate(${config.logo.x}px,${config.logo.y}px) scale(${config.logo.scale})`;
+        ? `translate(calc(-50% + ${mark.x}px),${mark.y}px) scale(${mark.scale})`
+        : `translate(${mark.x}px,${mark.y}px) scale(${mark.scale})`;
       iqLogo.style.transformOrigin = `${align} top`;
     }
     if(customLogo) {
@@ -1068,7 +1094,7 @@
     const showBackName = config.backLayout === 'identity' || config.backLayout === 'custom';
     const showBackLogo = config.backLayout === 'branded' || config.backLayout === 'custom';
     if(backName){ backName.textContent=config.identity.name; backName.style.display=showBackName?'block':'none'; }
-    if(backIq) backIq.style.display=showBackLogo && config.logo.mode==='iq' ? 'block':'none';
+    if(backIq) backIq.style.display=showBackLogo && (standard || config.logo.mode==='iq') ? 'block':'none';
     if(backCustom){
       backCustom.style.display=showBackLogo && config.logo.mode==='custom' && config.logo.dataUrl ? 'block':'none';
       if(config.logo.dataUrl && backCustom.src!==config.logo.dataUrl) backCustom.src=config.logo.dataUrl;
@@ -1099,12 +1125,12 @@
     if(identityEcho) identityEcho.textContent = config.identity.name;
     document.querySelectorAll('[data-name-align]').forEach(button => button.setAttribute('aria-pressed', button.dataset.nameAlign === config.identity.fineTune.align ? 'true' : 'false'));
     document.getElementById('fineTuneLogo').hidden = config.logo.mode !== 'custom';
-    document.querySelectorAll('[data-logo-align]').forEach(button => button.setAttribute('aria-pressed', button.dataset.logoAlign === config.logo.align ? 'true' : 'false'));
     document.querySelectorAll('[data-side]').forEach(button => button.setAttribute('aria-pressed', button.dataset.side === config.side ? 'true' : 'false'));
     document.querySelectorAll('[data-back-layout]').forEach(button => button.setAttribute('aria-pressed', button.dataset.backLayout === config.backLayout ? 'true' : 'false'));
     document.querySelectorAll('[data-craft]').forEach(button => button.setAttribute('aria-checked', button.dataset.craft === config.craft ? 'true' : 'false'));
     const craftText = craftCopy[config.craft];
     if(craftText){ const title=document.getElementById('craftTitle');const copy=document.getElementById('craftCopy');if(title)title.textContent=craftText[0];if(copy)copy.textContent=craftText[1]; }
+    config = storefrontFrontLayout(config);
     [['logoScaleRange',config.logo.scale,'logoScaleValue',`${Number(config.logo.scale).toFixed(2)}×`],['logoXRange',config.logo.x,'logoXValue',`${config.logo.x}`],['logoYRange',config.logo.y,'logoYValue',`${config.logo.y}`]].forEach(([id,value,outId,label])=>{const input=document.getElementById(id);if(input)input.value=value;const out=document.getElementById(outId);if(out)out.textContent=label;});
     const labels = {
       core:['01 / Core','Choose the core.','Start with the physical NFC object that sits inside every Classic IQ Card.'],
@@ -1301,6 +1327,7 @@
     const legacyStepMap = { composition: 'logo', sides: 'craft' };
     const savedStep = saved.step || 'final';
     configuration.step = legacyStepMap[savedStep] || (STEPS.includes(savedStep) ? savedStep : 'final');
+    configuration.frontLayout = saved.frontLayout;
     configuration.core = saved.core || 'black';
     configuration.material = saved.material;
     configuration.customColor = customColors.some(item => item.id === saved.customColor) ? saved.customColor : null;
@@ -1492,6 +1519,7 @@
       const restoredLogo = restoreStoredLogo({
         ...configuration.logo,
         mode: 'custom',
+        align: 'right',
         dataUrl: reader.result,
         filename: file.name,
         mimeType: file.type
@@ -1515,7 +1543,6 @@
   document.getElementById('logoScaleRange').addEventListener('input', event => { configuration.logo.scale=Number(event.target.value);renderCard(configuration);renderControls(configuration); });
   document.getElementById('logoXRange').addEventListener('input', event => { configuration.logo.x=Number(event.target.value);renderCard(configuration);renderControls(configuration); });
   document.getElementById('logoYRange').addEventListener('input', event => { configuration.logo.y=Number(event.target.value);renderCard(configuration);renderControls(configuration); });
-  document.querySelectorAll('[data-logo-align]').forEach(button => button.addEventListener('click',()=>{configuration.logo.align=button.dataset.logoAlign;renderCard(configuration);renderControls(configuration);}));
 
   document.getElementById('stepBack').addEventListener('click', () => {
     const index = STEPS.indexOf(configuration.step);

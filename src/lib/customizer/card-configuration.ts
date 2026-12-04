@@ -25,6 +25,7 @@ type FineTune = { nameScale: number; x: number; y: number; align: CardAlign }
 type CardLogo = { mode: 'iq' | 'custom'; dataUrl: string | null; filename: string | null; mimeType: string | null; scale: number; x: number; y: number; align: CardAlign }
 
 export type CanonicalCardConfiguration = {
+  frontLayout?: 'left-v1'
   material: CardAvailableMaterial
   core: CardCore
   customColor: CardCustomColor | null
@@ -83,6 +84,12 @@ function canonicalConfiguration(value: unknown): CanonicalCardConfiguration | nu
   const customColor = configuration.customColor === undefined || configuration.customColor === null ? null : allowed(configuration.customColor, CARD_CUSTOM_COLORS)
   const name = normalizedName(identity.name), fineTune = canonicalFineTune(identity.fineTune), logo = canonicalLogo(configuration.logo)
   if (!material || !core || !suppliedTone || !composition || !backLayout || !craft || (customColor === null && configuration.customColor != null) || name === null || !fineTune || !logo) return null
+  if (configuration.frontLayout === 'left-v1') {
+    const fixedLogo: CardLogo = logo.mode === 'custom'
+      ? { ...logo, align: 'right', x: Math.min(0, logo.x) }
+      : { ...logo, align: 'left', scale: 1, x: 0, y: 0 }
+    return { frontLayout: 'left-v1', material, core, customColor, identity: { name, tone: suppliedTone, composition, fineTune: { ...fineTune, align: 'left', x: 0 } }, logo: fixedLogo, backLayout, craft }
+  }
   return { material, core, customColor, identity: { name, tone: suppliedTone, composition, fineTune }, logo, backLayout, craft }
 }
 

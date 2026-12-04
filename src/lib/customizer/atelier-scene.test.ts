@@ -14,7 +14,7 @@ import * as savedDesign from '../../../public/customize/saved-design.mjs'
 import * as materialSurfaces from '../../../public/customize/material-surfaces.mjs'
 const html = readFileSync('public/customize/index.html', 'utf8')
 const config = { core: 'black', material: 'Ivory Marble', craft: 'engrave', customColor: null, backLayout: 'identity', identity: { name: 'Rohan Biligi', tone: 'light', composition: 'signature', fineTune: { align: 'right', nameScale: 1.2, x: 8, y: -4 } }, logo: { mode: 'iq', dataUrl: null, filename: null, mimeType: null, align: 'right', scale: 0.8, x: 12, y: 5 } }
-async function scene(mode: string, success = true, saved = config, history: unknown[] = [], marker: string | null = null) {
+async function scene(mode: string, success = true, saved: unknown = config, history: unknown[] = [], marker: string | null = null) {
   const dom = new JSDOM(html, { url: `https://iqcard.in/customize?${mode}=1&design=IQD-REAL`, runScripts: 'outside-only', pretendToBeVisual: true })
   const window = dom.window
   window.localStorage.setItem('iqcard.savedDesigns.v1', JSON.stringify(history))
@@ -27,9 +27,11 @@ async function scene(mode: string, success = true, saved = config, history: unkn
   window.console.warn = () => {}
   window.fetch = async () => ({ ok: success, json: async () => ({ ok: success, sent: success, id: 'IQD-REAL', configuration: saved }) }) as Response
   window.loadOwnedAtelierDesign = (id: string) => savedDesign.loadOwnedAtelierDesign(id, window.fetch)
-  const script = window.document.querySelector('script[type="module"]')!.textContent!.replace(/^\s*import .*;$/gm, '')
-  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign, prepareSurface: PBRRenderer.prototype.prepareSurface, drawFrontDecal: PBRRenderer.prototype.drawFrontDecal }; })()`)
-  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign, prepareSurface: api.prepareSurface, drawFrontDecal: api.drawFrontDecal }
+  const script = window.document.querySelector('script[type="module"]')!.textContent!
+    .replace(/^\s*import .*;$/gm, '')
+    .replace("await import('/customize/print-desk.mjs')", '({ mountPrintDesk: async () => {} })')
+  const api = await window.eval(`(async () => { ${script}; return { current: JSON.parse(JSON.stringify(configuration)), confirmBuild, restoreSavedDesign, prepareSurface: PBRRenderer.prototype.prepareSurface, drawFrontDecal: PBRRenderer.prototype.drawFrontDecal, drawBackDecal: PBRRenderer.prototype.drawBackDecal }; })()`)
+  return { dom, current: api.current, confirmBuild: api.confirmBuild, restoreSavedDesign: api.restoreSavedDesign, prepareSurface: api.prepareSurface, drawFrontDecal: api.drawFrontDecal, drawBackDecal: api.drawBackDecal }
 }
 describe('shared Atelier scene restore', () => {
   it.each(['preview', 'resume'])('hydrates %s without changing the stored design, then displays the IQ mark on the left', async mode => {
@@ -72,6 +74,45 @@ describe('shared Atelier scene restore', () => {
       expect(artwork.find(mark => mark.label === config.identity.name)).toMatchObject({ align: 'left' })
       expect(artwork.find(mark => mark.label === 'iq')).toEqual({ label: 'iq', x: 105, align: 'left' })
       expect(current.logo.align).toBe('right')
+    } finally { dom.window.close() }
+  })
+
+  it('keeps the IQ mark left on both branded faces even when a saved custom logo was anchored left', async () => {
+    const saved = { ...config, backLayout: 'custom', logo: { ...config.logo, mode: 'custom', dataUrl: 'data:image/png;base64,aGVsbG8=', filename: 'mark.png', mimeType: 'image/png', align: 'left' } }
+    const { dom, current, drawFrontDecal, drawBackDecal } = await scene('preview', true, saved)
+    try {
+      const document = dom.window.document
+      expect(document.querySelector<HTMLElement>('.card-front .card-logo')!.style.display).not.toBe('none')
+      expect(document.querySelector<HTMLElement>('.card-front .card-logo')!.style.left).toBe('34px')
+      expect(document.getElementById('customLogoPreview')!.style.right).toBe('34px')
+      expect(document.getElementById('backIq')!.style.display).toBe('block')
+      const artwork: { mode: string; x: number; align: string }[] = []
+      const ctx = { setTransform: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), fillText: vi.fn() }
+      const canvas = { width: 1600, height: 1000, getContext: () => ctx }
+      const renderer = { frontDecalCanvas: canvas, backDecalCanvas: canvas, applyCraftTextStyle: vi.fn(),
+        drawLogo: (_ctx: unknown, card: typeof saved, x: number, _y: number, _size: number, align: string) => artwork.push({ mode: card.logo.mode, x, align }) }
+      drawFrontDecal.call(renderer, current)
+      drawBackDecal.call(renderer, current)
+      expect(artwork).toEqual([
+        { mode: 'iq', x: 105, align: 'left' }, { mode: 'custom', x: 1490, align: 'right' },
+        { mode: 'iq', x: 105, align: 'left' }, { mode: 'custom', x: 1490, align: 'right' },
+      ])
+      expect(current.logo.align).toBe('left')
+    } finally { dom.window.close() }
+  })
+
+  it('leaves historical print placement intact but renders new, marked print artwork on the left', async () => {
+    const { dom, drawFrontDecal } = await scene('print')
+    try {
+      const ctx = { setTransform: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), fillText: vi.fn() }
+      const marks: unknown[][] = []
+      const renderer = { frontDecalCanvas: { width: 1600, height: 1000, getContext: () => ctx }, applyCraftTextStyle: vi.fn(),
+        drawLogo: (_ctx: unknown, _configuration: unknown, x: number, _y: number, _size: number, align: string) => marks.push([x, align]) }
+      drawFrontDecal.call(renderer, { ...config, step: 'final' })
+      drawFrontDecal.call(renderer, { ...config, step: 'final', frontLayout: 'left-v1' })
+      expect(marks).toEqual([[1520, 'right'], [105, 'left']])
+      expect(ctx.fillText.mock.calls[0]).toEqual([config.identity.name, 1510, 900])
+      expect(ctx.fillText.mock.calls[2]).toEqual([config.identity.name, 105, 900, 1390])
     } finally { dom.window.close() }
   })
 
@@ -136,16 +177,16 @@ describe('shared Atelier scene restore', () => {
       let requested = false
       dom.window.fetch = async () => {
         const records = JSON.parse(dom.window.localStorage.getItem('iqcard.savedDesigns.v1')!)
-        expect(records[0]).toMatchObject({ id: 'IQD-SUBMITTED', saveMode: 'manual', configuration: { ...config, identity: { ...config.identity, fineTune: { ...config.identity.fineTune, align: 'left', x: 0 } }, logo: { ...config.logo, align: 'left', x: 0 } } })
+        expect(records[0]).toMatchObject({ id: 'IQD-SUBMITTED', saveMode: 'manual', configuration: { ...config, identity: { ...config.identity, fineTune: { ...config.identity.fineTune, align: 'left', x: 0 } }, logo: { ...config.logo, align: 'left', x: 0, y: 0, scale: 1 } } })
         expect(JSON.parse(dom.window.localStorage.getItem('iqcard.checkoutHandoff.v1')!)).toEqual({ designId: 'IQD-SUBMITTED' })
         requested = true
         return { ok: true, json: async () => ({ ok: true, sent: true }) } as Response
       }
       expect(await confirmBuild()).toMatchObject({
-      designId: 'IQD-SUBMITTED',
-      configuration: { identity: { fineTune: { align: 'left', x: 0 } }, logo: { align: 'left', x: 0 } },
-      manufacturing: { identity: { fineTune: { align: 'left', x: 0 }, logoPlacement: { align: 'left', x: 0 } } },
-    })
+        designId: 'IQD-SUBMITTED',
+        configuration: { frontLayout: 'left-v1', identity: { fineTune: { align: 'left', x: 0 } }, logo: { align: 'left', x: 0 } },
+        manufacturing: { identity: { fineTune: { align: 'left', x: 0 }, logoPlacement: { align: 'left', x: 0 } } },
+      })
       expect(requested).toBe(true)
     } finally { dom.window.close() }
   })
