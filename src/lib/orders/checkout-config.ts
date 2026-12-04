@@ -1,5 +1,5 @@
 export type OrderCheckoutConfig = Readonly<{
-  mode: 'test'
+  mode: 'test' | 'live'
   keyId: string
   keySecret: string
   webhookSecret: string
@@ -17,34 +17,40 @@ function paise(value: string | undefined): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null
 }
 
-function isSandboxKey(value: string | undefined): value is string {
-  return typeof value === 'string' && /^rzp_test_[A-Za-z0-9]+$/.test(value.trim())
+function paymentMode(environment: Record<string, string | undefined>): 'test' | 'live' | null {
+  const mode = environment.IQCARD_COMMERCE_MODE
+  const key = environment.RAZORPAY_KEY_ID?.trim()
+  // Prevent cross-environment charging: preview accepts only sandbox, production only live.
+  if (mode === 'test' && environment.VERCEL_ENV !== 'production' && /^rzp_test_[A-Za-z0-9]+$/.test(key ?? '')) return 'test'
+  if (mode === 'live' && environment.VERCEL_ENV === 'production' && /^rzp_live_[A-Za-z0-9]+$/.test(key ?? '')) return 'live'
+  return null
+}
+
+function validatedCredentials(environment: Record<string, string | undefined>) {
+  const mode = paymentMode(environment)
+  const keySecret = environment.RAZORPAY_KEY_SECRET?.trim()
+  const webhookSecret = environment.RAZORPAY_WEBHOOK_SECRET?.trim()
+  if (!mode || !keySecret || !webhookSecret) return null
+  return { mode, keyId: environment.RAZORPAY_KEY_ID!.trim(), keySecret, webhookSecret }
 }
 
 export function getOrderCheckoutConfig(environment: Record<string, string | undefined> = process.env): OrderCheckoutAvailability {
   if (environment.IQCARD_COMMERCE_ENABLED !== 'true') return { ready: false, reason: 'disabled' }
-  if (environment.VERCEL_ENV === 'production') return { ready: false, reason: 'preview-only' }
-  if (environment.IQCARD_COMMERCE_MODE !== 'test' || !isSandboxKey(environment.RAZORPAY_KEY_ID)) {
-    return { ready: false, reason: 'sandbox-only' }
-  }
-  const keySecret = environment.RAZORPAY_KEY_SECRET?.trim()
-  const webhookSecret = environment.RAZORPAY_WEBHOOK_SECRET?.trim()
+  const credentials = validatedCredentials(environment)
+  if (!credentials) return { ready: false, reason: environment.VERCEL_ENV === 'production' ? 'preview-only' : 'sandbox-only' }
   const shippingPaise = paise(environment.IQCARD_SHIPPING_PAISE)
   const taxPaise = paise(environment.IQCARD_TAX_PAISE)
-  if (!keySecret || !webhookSecret || shippingPaise === null || taxPaise === null || !Number.isSafeInteger(79_900 + shippingPaise + taxPaise)) {
+  if (shippingPaise === null || taxPaise === null || !Number.isSafeInteger(79_900 + shippingPaise + taxPaise)) {
     return { ready: false, reason: 'configuration' }
   }
-  return { ready: true, config: {
-    mode: 'test', keyId: environment.RAZORPAY_KEY_ID.trim(), keySecret, webhookSecret, shippingPaise, taxPaise,
-  } }
+  return { ready: true, config: { ...credentials, shippingPaise, taxPaise } }
 }
 
+// Webhook callbacks remain available when checkout is paused, so already paid orders can settle.
 export function isRazorpayWebhookAvailable(environment: Record<string, string | undefined> = process.env): boolean {
-  return environment.IQCARD_COMMERCE_MODE === 'test' && environment.VERCEL_ENV !== 'production' &&
-    isSandboxKey(environment.RAZORPAY_KEY_ID) && Boolean(environment.RAZORPAY_KEY_SECRET?.trim()) &&
-    Boolean(environment.RAZORPAY_WEBHOOK_SECRET?.trim())
+  return validatedCredentials(environment) !== null
 }
 
 export function getRazorpayWebhookSecret(environment: Record<string, string | undefined> = process.env): string | null {
-  return isRazorpayWebhookAvailable(environment) ? environment.RAZORPAY_WEBHOOK_SECRET?.trim() ?? null : null
+  return validatedCredentials(environment)?.webhookSecret ?? null
 }

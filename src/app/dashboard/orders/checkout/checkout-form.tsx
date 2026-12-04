@@ -107,6 +107,7 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
   if (!card.available) return <section className={styles.checkoutPanel}><h2>Saved card unavailable</h2><p>Reopen the card atelier and save your design again before checkout.</p><Link href="/customize?restore=1">Recover your saved card</Link></section>
 
   const displayedOrder = order
+  const deliveryQuotedSeparately = (displayedOrder?.shippingPaise ?? shippingPaise ?? 0) === 0
   return <div className={styles.checkoutLayout}>
     {checkoutEnabled ? <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" /> : null}
     <form className={styles.checkoutPanel} onSubmit={submit}>
@@ -126,7 +127,7 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
       </div>
       </fieldset>
       {order ? <p className={styles.savedAddressNote}>These delivery details are saved with your order. You can correct them before payment.</p> : null}
-      <p className={styles.countryNote}>Delivery is available to India addresses for this launch.</p>
+      <p className={styles.countryNote}>Delivery is available to India addresses for this launch. If shipping is quoted separately, you can decline the quote and request cancellation and a refund before production.</p>
       {!checkoutEnabled ? <p className={styles.disabledNote}>Checkout is not enabled yet. Your saved card is safe. Delivery details are saved when checkout is enabled and you submit them.</p> : null}
       {order && ['pending', 'failed'].includes(order.paymentStatus) && !editingDelivery ? <button type="button" className={styles.orderLink} onClick={() => setEditingDelivery(true)}>Correct delivery details</button> : null}
       {editingDelivery ? <><button type="submit" className={styles.payButton} disabled={busy}>{busy ? 'Saving…' : 'Save corrected delivery details'}</button><button type="button" disabled={busy} onClick={() => { if (order) { setPhone(order.phone); setAddress(order.shippingAddress) }; setEditingDelivery(false) }}>Cancel correction</button></> : !displayedOrder || !paymentSession ? <button className={styles.payButton} disabled={!checkoutEnabled || busy || !requestKey || Boolean(displayedOrder && !['pending', 'failed'].includes(displayedOrder.paymentStatus))}>{busy ? 'Preparing checkout…' : displayedOrder?.paymentStatus === 'failed' ? 'Resume payment' : displayedOrder ? 'Resume checkout' : 'Save details and review total'}</button> : <button type="button" className={styles.payButton} disabled={!checkoutEnabled || busy} onClick={startPayment}>Pay {paise(paymentSession.amountPaise)} securely</button>}
@@ -138,8 +139,9 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
       <h2>{card.material} IQ Card</h2>
       <p>{card.engravedName}</p>
       <p>{card.finish} finish · {card.backLayout} back</p>
-      <div className={styles.priceRows}><span>Card</span><strong>{paise(displayedOrder?.cardSubtotalPaise ?? 79_900)}</strong><span>Delivery</span><strong>{displayedOrder ? paise(displayedOrder.shippingPaise) : shippingPaise === null ? 'Shown before payment' : paise(shippingPaise)}</strong><span>Tax</span><strong>{displayedOrder ? paise(displayedOrder.taxPaise) : taxPaise === null ? 'Shown before payment' : paise(taxPaise)}</strong></div>
-      {displayedOrder ? <div className={styles.totalRow}><span>Total</span><strong>{paise(displayedOrder.totalPaise)}</strong></div> : shippingPaise !== null && taxPaise !== null ? <div className={styles.totalRow}><span>Estimated total</span><strong>{paise(79_900 + shippingPaise + taxPaise)}</strong></div> : <p className={styles.priceNote}>Delivery and tax will be shown before checkout is enabled.</p>}
+      <div className={styles.priceRows}><span>Card</span><strong>{paise(displayedOrder?.cardSubtotalPaise ?? 79_900)}</strong><span>Delivery</span><strong>{deliveryQuotedSeparately ? 'Quoted separately' : paise(displayedOrder?.shippingPaise ?? shippingPaise ?? 0)}</strong><span>Tax</span><strong>{displayedOrder ? paise(displayedOrder.taxPaise) : taxPaise === null ? 'Shown before payment' : paise(taxPaise)}</strong></div>
+      {displayedOrder ? <div className={styles.totalRow}><span>Pay now</span><strong>{paise(displayedOrder.totalPaise)}</strong></div> : shippingPaise !== null && taxPaise !== null ? <div className={styles.totalRow}><span>Pay now (estimated)</span><strong>{paise(79_900 + shippingPaise + taxPaise)}</strong></div> : <p className={styles.priceNote}>The amount payable online will be shown when checkout is enabled.</p>}
+{deliveryQuotedSeparately ? <p>Shipping is excluded from this payment. We will contact you with the delivery quote for your PIN code. If you decline it, you may cancel and request a refund before production.</p> : null}
 <p>After payment, confirm your approved public profile as the NFC destination. Production starts after that confirmation.</p>      <p className={styles.orderSaveNote}>{order ? 'Your order details are saved to your account so you can safely resume checkout.' : 'Review your delivery details before saving them with your order.'}</p>
     </aside>
   </div>

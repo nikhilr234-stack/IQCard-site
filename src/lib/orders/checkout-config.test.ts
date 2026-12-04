@@ -12,7 +12,26 @@ const sandbox = {
   VERCEL_ENV: 'preview',
 }
 
+const live = {
+  ...sandbox,
+  IQCARD_COMMERCE_MODE: 'live',
+  RAZORPAY_KEY_ID: 'rzp_live_public',
+  VERCEL_ENV: 'production',
+}
+
 describe('paid checkout configuration', () => {
+  it('accepts live credentials only in production behind explicit enablement', () => {
+    expect(getOrderCheckoutConfig(live)).toMatchObject({
+      ready: true,
+      config: { mode: 'live', keyId: 'rzp_live_public', shippingPaise: 12_500, taxPaise: 0 },
+    })
+    expect(getOrderCheckoutConfig({ ...live, IQCARD_COMMERCE_ENABLED: 'false' })).toMatchObject({ ready: false, reason: 'disabled' })
+    expect(getOrderCheckoutConfig({ ...live, VERCEL_ENV: 'preview' })).toMatchObject({ ready: false })
+    expect(getOrderCheckoutConfig({ ...live, RAZORPAY_KEY_ID: 'rzp_test_wrong' })).toMatchObject({ ready: false })
+    expect(isRazorpayWebhookAvailable(live)).toBe(true)
+    expect(isRazorpayWebhookAvailable({ ...live, IQCARD_COMMERCE_ENABLED: 'false' })).toBe(true)
+  })
+
   it('is disabled unless explicitly configured', () => {
     expect(getOrderCheckoutConfig({})).toMatchObject({ ready: false, reason: 'disabled' })
   })
@@ -25,7 +44,7 @@ describe('paid checkout configuration', () => {
   })
 
   it.each([
-    ['live mode', { ...sandbox, IQCARD_COMMERCE_MODE: 'live' }],
+    ['live mode with test key', { ...sandbox, IQCARD_COMMERCE_MODE: 'live' }],
     ['live key', { ...sandbox, RAZORPAY_KEY_ID: 'rzp_live_secret' }],
     ['production deployment', { ...sandbox, VERCEL_ENV: 'production' }],
     ['missing tax', { ...sandbox, IQCARD_TAX_PAISE: undefined }],
@@ -42,7 +61,7 @@ describe('paid checkout configuration', () => {
     })).toBe(true)
   })
 
-  it('does not accept a production webhook configuration', () => {
+  it('does not accept test credentials in production webhooks', () => {
     expect(isRazorpayWebhookAvailable({ ...sandbox, VERCEL_ENV: 'production' })).toBe(false)
   })
 })
