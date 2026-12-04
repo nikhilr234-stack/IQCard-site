@@ -63,6 +63,13 @@ describe('PublicProfile', () => {
     expect(html).not.toContain('javascript:alert')
   })
 
+  it('renders a portable SVG external-link indicator and retains contact methods', () => {
+    const html = renderToStaticMarkup(<PublicProfile profile={profile} presentation={cover} />)
+    expect(html).toMatch(/<svg[^>]+class="profile-link-arrow"[^>]*>/)
+    expect(html).toMatch(/href="tel:[^"]+">Call<\/a>/)
+    expect(html).toMatch(/href="https:\/\/wa\.me\/[^"]+"[^>]*>WhatsApp<\/a>/)
+  })
+
   it('preloads the published wallpaper from its public-only media URL', () => {
     const html = renderToStaticMarkup(<PublicProfile profile={profile} presentation={cover} />)
 

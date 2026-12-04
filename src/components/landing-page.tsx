@@ -40,7 +40,7 @@ export function LandingPage() {
         </section>
         <section id="how-it-works" className={styles.stepsSection} aria-labelledby="steps-heading">
           <div className={`${styles.container} ${styles.steps}`}>
-            <div><h2 id="steps-heading">One card.<br />Three simple steps.</h2><p>Made for the moment you meet.</p></div>
+            <div><h2 id="steps-heading">One card.<br /> Three simple steps.</h2><p>Made for the moment you meet.</p></div>
             <ol>
               <li><span>01</span><div><h3>Make it yours</h3><p>Choose a finish.<br />Add your name.</p></div></li>
               <li><span>02</span><div><h3>Tap to share</h3><p>They tap your card<br />with their phone.</p></div></li>
@@ -80,7 +80,7 @@ export function LandingPage() {
               </article>
               <span className={styles.profileAnnotation}>This is where the conversation continues.</span>
             </div>
-            <div className={styles.profileCopy}><h2 id="profile-heading">The card opens<br />the door.<br /><span>Your profile<br />does the rest.</span></h2><p>Give someone more than a name and a number. Let them see your work, find the right link and keep your details.</p><ul><li><FiCheck aria-hidden="true" /> Contact details they can save</li><li><FiCheck aria-hidden="true" /> Your portfolio, website and social links</li><li><FiCheck aria-hidden="true" /> A profile you can edit from your dashboard</li><li><FiCheck aria-hidden="true" /> Your own shareable IQ Card URL</li></ul></div>
+            <div className={styles.profileCopy}><h2 id="profile-heading">The card opens<br />the door.<br /> <span>Your profile<br />does the rest.</span></h2><p>Give someone more than a name and a number. Let them see your work, find the right link and keep your details.</p><ul><li><FiCheck aria-hidden="true" /> Contact details they can save</li><li><FiCheck aria-hidden="true" /> Your portfolio, website and social links</li><li><FiCheck aria-hidden="true" /> A profile you can edit from your dashboard</li><li><FiCheck aria-hidden="true" /> Your own shareable IQ Card URL</li></ul></div>
           </div>
         </section>
         <ProfileVibes />

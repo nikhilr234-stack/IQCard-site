@@ -229,3 +229,18 @@
   .heroVisual { aspect-ratio:1.15; }
   .heroVisual > img { width:138% !important; margin-left:-32%; }
 }
+
+/* At narrow widths the edge actions must not cover the carousel arrows. */
+@media (max-width: 370px) {
+  .vibesControls { padding-inline: 6px; }
+  .vibesPlayback, .vibesExpand { position: static; width: 40px; flex: 0 0 40px; }
+  .vibesArrow { width: 36px; flex: 0 0 36px; }
+  .vibesNavigation { flex: 0 0 auto; }
+}
+
+@media (max-width: 370px) {
+  .heroActions { gap: 12px; }
+  .heroActions .button { gap: 8px; padding-inline: 13px; font-size: 12px; min-height: 46px; }
+  .heroActions .textLink { gap: 5px; font-size: 12px; min-height: 46px; }
+  .heroActions .textLink svg { width: 13px; height: 13px; }
+}

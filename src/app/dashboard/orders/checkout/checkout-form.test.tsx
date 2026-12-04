@@ -56,14 +56,14 @@ describe('CheckoutForm payment confirmation', () => {
   })
 
   it('shows the exact total before opening the payment modal', async () => {
-    expect(host.textContent).toContain('Estimated total₹924.00')
+    expect(host.textContent).toContain('Pay now (estimated)₹924.00')
     const form = host.querySelector('form')
     if (!form) throw new Error('Checkout form was not rendered')
 
     await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
 
     expect(fetchMock).toHaveBeenCalledWith('/api/orders', expect.objectContaining({ method: 'POST' }))
-    expect(host.textContent).toContain('Total₹924.00')
+    expect(host.textContent).toContain('Pay now₹924.00')
     expect(host.textContent).toContain('Pay ₹924.00 securely')
     expect(paymentConstructor).not.toHaveBeenCalled()
 
@@ -90,6 +90,36 @@ describe('CheckoutForm payment confirmation', () => {
     expect(host.textContent).toContain('graphite IQ Card')
     expect(host.textContent).not.toContain('Sample Person')
   })
+  it('can start another checkout for the same design without reusing a paid order', async () => {
+    const key = sessionStorage.getItem('iqcard:order-request:IQD-ABC123')
+    expect(key).toBeTruthy()
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, order: { ...order, paymentStatus: 'paid' } }), { status: 200 }))
+    await act(async () => root.render(<CheckoutForm key="completed" designId="IQD-ABC123" payload={savedCard} checkoutEnabled shippingPaise={12500} taxPaise={0} />))
+
+    expect(host.textContent).toContain('View order status')
+    const restart = [...host.querySelectorAll('button')].find(button => button.textContent === 'Start another order')
+    expect(restart?.disabled).toBe(false)
+    await act(async () => restart!.click())
+    expect(sessionStorage.getItem('iqcard:order-request:IQD-ABC123')).not.toBe(key)
+    expect(host.querySelector('fieldset')?.disabled).toBe(false)
+    expect(host.textContent).toContain('Save details and review total')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    expect(paymentConstructor).not.toHaveBeenCalled()
+
+    await act(async () => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body)).requestKey).toBe(sessionStorage.getItem('iqcard:order-request:IQD-ABC123'))
+  })
+
+  it('keeps the same checkout available for a pending order', async () => {
+    const key = sessionStorage.getItem('iqcard:order-request:IQD-ABC123')
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, order }), { status: 200 }))
+    await act(async () => root.render(<CheckoutForm key="pending" designId="IQD-ABC123" payload={savedCard} checkoutEnabled shippingPaise={12500} taxPaise={0} />))
+    expect(host.textContent).toContain('Resume checkout')
+    expect(host.textContent).not.toContain('Start another order')
+    expect(sessionStorage.getItem('iqcard:order-request:IQD-ABC123')).toBe(key)
+  })
+
   it('requires saving delivery corrections before opening payment for the same order', async () => {
     const form = host.querySelector('form')!
     await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))

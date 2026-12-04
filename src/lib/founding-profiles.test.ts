@@ -21,7 +21,7 @@ const founders = [
 ] as const
 
 describe('original founding profile recovery', () => {
-  it.each(founders)('serves %s at its original address before the database profile route', async (slug, name) => {
+  it.each(founders.filter(([slug]) => slug !== 'rohan'))('serves %s at its original address before the database profile route', async (slug, name) => {
     const rewrites = await nextConfig.rewrites!()
     const routes = Array.isArray(rewrites) ? rewrites : [...(rewrites.beforeFiles ?? []), ...(rewrites.afterFiles ?? [])]
     const route = routes.find((candidate) => candidate.source === `/${slug}`)
@@ -59,12 +59,18 @@ describe('original founding profile recovery', () => {
     expect(form.querySelector('button[type="submit"]')?.textContent).toBe('Open Email Draft')
   })
 
+  it('leaves the published Rohan profile and its assets on the account-backed route', async () => {
+    const rewrites = await nextConfig.rewrites!()
+    const routes = Array.isArray(rewrites) ? rewrites : [...(rewrites.beforeFiles ?? []), ...(rewrites.afterFiles ?? [])]
+    expect(routes.some(route => route.source === '/rohan' || route.source.startsWith('/rohan/'))).toBe(false)
+  })
+
   it('does not capture unrelated profiles, account routes, or the customizer', async () => {
     const rewrites = await nextConfig.rewrites!()
     const routes = Array.isArray(rewrites) ? rewrites : [...(rewrites.beforeFiles ?? []), ...(rewrites.afterFiles ?? [])]
     const founderRoutes = routes.filter((route) => route.destination.startsWith('/founding-profiles/'))
     expect(founderRoutes.length).toBeGreaterThan(0)
-    expect(founderRoutes.every((route) => /^\/(?:infant|aadhya|prerna|hema|sharath|mithul|naveen|rajesh|rakesh|ravichandra|rohan|teju|Ashwin)(?:\/|$)/.test(route.source))).toBe(true)
+    expect(founderRoutes.every((route) => /^\/(?:infant|aadhya|prerna|hema|sharath|mithul|naveen|rajesh|rakesh|ravichandra|teju|Ashwin)(?:\/|$)/.test(route.source))).toBe(true)
     expect(routes).toContainEqual({ source: '/customize', destination: '/customize/index.html' })
   })
 })
