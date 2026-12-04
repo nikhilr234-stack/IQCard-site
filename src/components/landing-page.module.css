@@ -220,3 +220,12 @@
 .vibesZoom img { display: block; width: 100%; height: auto; flex: none; }
 @media(max-width: 700px) { .vibesPlayback { left: 12px; } .vibesExpand { right: 12px; } .vibesExpand span { display: none; } .vibesExpand svg { width: 19px; height: 19px; } .vibesNavigation button { width: 24px; } .vibesZoom img { width: 220%; } }
 @media(prefers-reduced-motion:reduce) { .vibesNavigation button::after { transition: none; } }
+
+/* Enlarge the product within its existing hero column, compensating for transparent canvas padding. */
+.heroVisual { aspect-ratio:1.05; display:grid; align-items:center; }
+.heroVisual > img { width:145% !important; max-width:none; height:auto; margin-left:-35%; filter:drop-shadow(0 14px 16px rgba(29,29,31,.12)); }
+.page .heroVisual .tapNote { top:0; right:0; z-index:2; }
+@media(max-width:760px) {
+  .heroVisual { aspect-ratio:1.15; }
+  .heroVisual > img { width:138% !important; margin-left:-32%; }
+}
