@@ -190,3 +190,57 @@
   .closing { padding-block:62px 72px; } .page .closing p { font-size:12px; margin-bottom:24px; } .closing h2 { font-size:clamp(40px,8.8vw,64px); } .closingActions { gap:22px; margin-top:30px; } .closingActions>span { font-size:12px; } .closingMark { font-size:300px; bottom:-100px; right:-12px; } .footer { padding-block:28px; } .footerInner { gap:15px; } .footer p { font-size:10px; } .footer nav { width:100%; margin-left:0; gap:25px; } .footer nav a { font-size:11px; } .footer small { text-align:left; margin-top:3px; font-size:8px; padding-top:18px; }
 }
 @media(prefers-reduced-motion:reduce) { .page * { scroll-behavior:auto; transition:none!important; animation:none!important; } }
+
+
+.vibesSection { background: #111210; padding-bottom: 18px; }
+.vibesHeading { padding: 24px 0 44px; color: #f6f7f3; }
+.page .vibesHeading h2 { font-size: clamp(30px, 3.3vw, 50px); letter-spacing: -.045em; }
+.page .vibesHeading p { margin-top: 14px; color: #b5bea8; font-size: 16px; line-height: 1.5; }
+@media (max-width: 700px) { .vibesHeading { padding: 6px 0 28px; } .page .vibesHeading h2 { font-size: clamp(27px, 7vw, 36px); } .page .vibesHeading p { font-size: 15px; } }
+.vibesTrack { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.vibesTrack::-webkit-scrollbar { display: none; }
+.vibesTrack:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.vibesSlide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; background: #111210; }
+.vibesSlide img { display: block; width: 100%; height: auto; }
+.vibesControls { position: relative; display: flex; justify-content: center; align-items: center; padding: 14px 24px 0; color: #e8eae4; }
+.vibesArrow, .vibesNavigation button, .vibesExpand, .vibesPlayback, .vibesClose { border: 0; background: transparent; color: inherit; cursor: pointer; }
+.vibesArrow { display: grid; place-items: center; width: 42px; height: 42px; font-size: 19px; opacity: .8; }
+.vibesArrow:disabled { opacity: .25; cursor: default; }
+.vibesNavigation { display: flex; align-items: center; }
+.vibesNavigation button { display: grid; place-items: center; width: 27px; height: 42px; padding: 0; }
+.vibesNavigation button::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #777c70; transition: background .2s, transform .2s; }
+.vibesNavigation button[aria-current]::after { background: #e8eae4; transform: scale(1.35); }
+.vibesPlayback { position: absolute; left: clamp(16px, 5vw, 90px); display: grid; place-items: center; width: 42px; height: 42px; color: #d0d3c9; font-size: 16px; }
+.vibesExpand { position: absolute; right: clamp(16px, 5vw, 90px); display: inline-flex; align-items: center; gap: 8px; min-height: 42px; font-size: 12px; color: #d0d3c9; }
+.vibesArrow:focus-visible, .vibesNavigation button:focus-visible, .vibesExpand:focus-visible, .vibesPlayback:focus-visible, .vibesClose:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.vibesDialog { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; border: 0; background: #111210; color: white; }
+.vibesDialog::backdrop { background: rgba(0,0,0,.9); }
+.vibesClose { position: absolute; z-index: 2; top: 16px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.6); font-size: 22px; }
+.vibesZoom { display: flex; align-items: center; width: 100%; height: 100%; overflow: auto; }
+.vibesZoom img { display: block; width: 100%; height: auto; flex: none; }
+@media(max-width: 700px) { .vibesPlayback { left: 12px; } .vibesExpand { right: 12px; } .vibesExpand span { display: none; } .vibesExpand svg { width: 19px; height: 19px; } .vibesNavigation button { width: 24px; } .vibesZoom img { width: 220%; } }
+@media(prefers-reduced-motion:reduce) { .vibesNavigation button::after { transition: none; } }
+
+/* Enlarge the product within its existing hero column, compensating for transparent canvas padding. */
+.heroVisual { aspect-ratio:1.05; display:grid; align-items:center; }
+.heroVisual > img { width:145% !important; max-width:none; height:auto; margin-left:-35%; filter:drop-shadow(0 14px 16px rgba(29,29,31,.12)); }
+.page .heroVisual .tapNote { top:0; right:0; z-index:2; }
+@media(max-width:760px) {
+  .heroVisual { aspect-ratio:1.15; }
+  .heroVisual > img { width:138% !important; margin-left:-32%; }
+}
+
+/* At narrow widths the edge actions must not cover the carousel arrows. */
+@media (max-width: 370px) {
+  .vibesControls { padding-inline: 6px; }
+  .vibesPlayback, .vibesExpand { position: static; width: 40px; flex: 0 0 40px; }
+  .vibesArrow { width: 36px; flex: 0 0 36px; }
+  .vibesNavigation { flex: 0 0 auto; }
+}
+
+@media (max-width: 370px) {
+  .heroActions { gap: 12px; }
+  .heroActions .button { gap: 8px; padding-inline: 13px; font-size: 12px; min-height: 46px; }
+  .heroActions .textLink { gap: 5px; font-size: 12px; min-height: 46px; }
+  .heroActions .textLink svg { width: 13px; height: 13px; }
+}

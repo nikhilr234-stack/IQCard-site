@@ -1,9 +1,9 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiCheck, FiLink, FiPlus, FiRadio, FiUserPlus } from 'react-icons/fi'
 import { HOME_CTA_HREF, HOME_NAV_ITEMS, HOME_FAQS } from '@/lib/landing/homepage-content'
 import { CARD_BASE_PRICE } from '@/lib/customizer/card-configuration'
 import { LandingMaterials } from './landing-materials'
+import { ProfileVibes } from './profile-vibes'
 import styles from './landing-page.module.css'
 
 const price = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(CARD_BASE_PRICE)
@@ -27,7 +27,7 @@ export function LandingPage() {
         <section id="iq-opening-scene" className={`${styles.container} ${styles.hero}`} aria-labelledby="home-heading">
           <div className={styles.heroCopy}>
             <p className={styles.category}>The NFC business card</p>
-            <h1 id="home-heading">Your business card.<br /><span>One tap.</span><br />Everything shared.</h1>
+            <h1 id="home-heading">Your introduction,<br /><span>in one tap.</span></h1>
             <p className={styles.heroDescription}>A personalised card that opens your contact details, portfolio and social links on someone’s phone.</p>
             <div className={styles.heroActions}><DesignLink /><a className={styles.textLink} href="#how-it-works">See how it works <FiArrowDown aria-hidden="true" /></a></div>
             <p className={styles.price}><strong>{price}</strong><span>Your card. Your digital profile.</span></p>
@@ -35,13 +35,12 @@ export function LandingPage() {
           </div>
           <figure className={styles.heroVisual}>
             <p className={styles.tapNote}><i aria-hidden="true" /> A tap opens your profile.</p>
-            <Image src="/homepage/card-and-profile.webp" alt="Illustration of a personalised walnut-finish IQ Card beside a phone showing contact details, a portfolio and social links" width={1254} height={1254} sizes="(max-width: 760px) 100vw, 52vw" preload />
-            <figcaption>Illustrative card &amp; profile</figcaption>
+            <img src="/homepage/Srikanth%20Marble%20Card%20and%20Profile%20Phone.png" alt="Personalised IQ Card beside a phone displaying its connected digital profile" width={1522} height={1033} style={{ width: '100%', height: 'auto' }} />
           </figure>
         </section>
         <section id="how-it-works" className={styles.stepsSection} aria-labelledby="steps-heading">
           <div className={`${styles.container} ${styles.steps}`}>
-            <div><h2 id="steps-heading">One card.<br />Three simple steps.</h2><p>Made for the moment you meet.</p></div>
+            <div><h2 id="steps-heading">One card.<br /> Three simple steps.</h2><p>Made for the moment you meet.</p></div>
             <ol>
               <li><span>01</span><div><h3>Make it yours</h3><p>Choose a finish.<br />Add your name.</p></div></li>
               <li><span>02</span><div><h3>Tap to share</h3><p>They tap your card<br />with their phone.</p></div></li>
@@ -53,7 +52,7 @@ export function LandingPage() {
           <div className={styles.sectionHeading}><h2 id="included-heading">A physical card.<br /><span>A profile that stays current.</span></h2><p>A considered object for the first hello. A digital home for everything that comes after.</p></div>
           <div className={styles.includedGrid}>
             <div className={styles.includedCard}>
-              <div className={styles.flatCard} aria-label="Example black IQ Card"><span className={styles.cardMark}>iq</span><strong>Nikhil Rakesh</strong><FiRadio aria-hidden="true" /></div>
+              <div className={styles.flatCard} aria-label="Example black IQ Card"><span className={styles.cardMark}>iq</span><strong>Adam Randy</strong><FiRadio aria-hidden="true" /></div>
               <div className={styles.includedCaption}><span>In your pocket</span><h3>Your personalised NFC card</h3><p>Your name, your chosen finish, ready to share your profile when you meet someone.</p></div>
             </div>
             <div className={styles.includedProfile}>
@@ -74,16 +73,17 @@ export function LandingPage() {
             <div className={styles.profileStage}>
               <article className={styles.demoProfile} aria-label="Illustrative digital profile">
                 <div className={styles.demoCover}><span>iq</span><span>EXAMPLE PROFILE</span></div>
-                <div className={styles.demoIdentity}><span className={styles.initials} aria-hidden="true">NR</span><h3>Nikhil Rakesh</h3><p>Architect · Urban Designer</p><p>Bengaluru, India</p></div>
-                <Link className={styles.demoSave} href="https://iqcard.in/nikhil"><FiUserPlus aria-hidden="true" /> Explore the live profile <FiArrowUpRight aria-hidden="true" /></Link>
+                <div className={styles.demoIdentity}><span className={styles.initials} aria-hidden="true">AR</span><h3>Adam Randy</h3><p>Creative Director</p><p>India</p></div>
+                <div className={styles.demoSave}><FiUserPlus aria-hidden="true" /> Save contact (example)</div>
                 <div className={styles.demoLinks}><span>Portfolio <FiArrowUpRight aria-hidden="true" /></span><span>WhatsApp <FiArrowUpRight aria-hidden="true" /></span><span>LinkedIn <FiArrowUpRight aria-hidden="true" /></span></div>
                 <p className={styles.demoUrl}>One link. A fuller introduction.</p>
               </article>
               <span className={styles.profileAnnotation}>This is where the conversation continues.</span>
             </div>
-            <div className={styles.profileCopy}><h2 id="profile-heading">The card opens<br />the door.<br /><span>Your profile<br />does the rest.</span></h2><p>Give someone more than a name and a number. Let them see your work, find the right link and keep your details.</p><ul><li><FiCheck aria-hidden="true" /> Contact details they can save</li><li><FiCheck aria-hidden="true" /> Your portfolio, website and social links</li><li><FiCheck aria-hidden="true" /> A profile you can edit from your dashboard</li><li><FiCheck aria-hidden="true" /> Your own shareable IQ Card URL</li></ul><Link className={styles.textLink} href="https://iqcard.in/nikhil">Explore a live profile <FiArrowUpRight aria-hidden="true" /></Link></div>
+            <div className={styles.profileCopy}><h2 id="profile-heading">The card opens<br />the door.<br /> <span>Your profile<br />does the rest.</span></h2><p>Give someone more than a name and a number. Let them see your work, find the right link and keep your details.</p><ul><li><FiCheck aria-hidden="true" /> Contact details they can save</li><li><FiCheck aria-hidden="true" /> Your portfolio, website and social links</li><li><FiCheck aria-hidden="true" /> A profile you can edit from your dashboard</li><li><FiCheck aria-hidden="true" /> Your own shareable IQ Card URL</li></ul></div>
           </div>
         </section>
+        <ProfileVibes />
         <section id="iq-sharing" className={`${styles.container} ${styles.sharing}`} aria-labelledby="sharing-heading">
           <div className={styles.sharingHeading}><h2 id="sharing-heading">Good introductions<br /><span>travel in more ways.</span></h2><p>Across the table or across the internet. Your profile goes where the conversation does.</p></div>
           <div className={styles.sharingGrid}>
@@ -98,7 +98,7 @@ export function LandingPage() {
         </section>
         <section id="iq-final-cta" className={styles.closing} aria-labelledby="closing-heading"><div className={styles.container}><p>Your next introduction, considered.</p><h2 id="closing-heading">Make it<br /><span>unmistakably yours.</span></h2><div className={styles.closingActions}><DesignLink light /><span>{price} <i aria-hidden="true">·</i> Your card + digital profile</span></div></div><span className={styles.closingMark} aria-hidden="true">iq</span></section>
       </main>
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>A better way to stay connected.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link></nav><small>Designed by NRG STUDIO</small></div></footer>
+      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>Your introduction, in one tap.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link></nav><small><span>Designed by Nikki · Directed by Ashwin</span><br />A product vision by NRG STUDIO</small></div></footer>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { FiArrowUpRight } from 'react-icons/fi'
 import { getLinkIcon } from '@/lib/profile/link-icons'
 import { DEFAULT_PROFILE_DESIGN } from '@/lib/profile/design'
 import type { ProfileDesign } from '@/lib/profile/types'
@@ -35,7 +36,7 @@ export function ProfileLinkList({
       return <a className={linkClassName} key={`${link.label}-${link.url}`} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={design.links.style === 'icons' ? link.label : undefined}>
         {design.links.showIcons ? <Icon className="profile-link-icon" data-link-icon={icon.key} aria-hidden="true" style={{ color: design.links.iconStyle === 'brand' ? icon.brandColor : undefined }} /> : null}
         <span className="profile-link-label">{link.label || 'Link'}{link.detail ? <small>{link.detail}</small> : null}</span>
-        {design.links.style !== 'icons' ? <span className="profile-link-arrow" aria-hidden="true">↗</span> : null}
+        {design.links.style !== 'icons' ? <FiArrowUpRight className="profile-link-arrow" aria-hidden="true" /> : null}
       </a>
     })}
   </nav>

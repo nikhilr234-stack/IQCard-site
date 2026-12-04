@@ -10,7 +10,7 @@ type LoginPageProps = {
   searchParams: Promise<{ error?: string; next?: string; sent?: string }>
 }
 
-const pageStyles = `${loginStyles}\nmain.page { width: 100%; max-width: none; margin: 0; padding: 72px 0 0; }`
+const pageStyles = `${loginStyles}\nmain.page { width: 100%; max-width: none; margin: 0; }`
 export const dynamic = 'force-dynamic'
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -36,26 +36,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <h1 id="login-title">Your introduction,<br />starts here.</h1>
             <p className="lead">Create or continue your IQ identity. We’ll send you a secure link to continue — no password required.</p>
 
-            <div className="mobile-card" aria-hidden="true">
-              <div className="card-wrap">
-                <div className="card">
-                  <div className="card-content">
-                    <span className="card-mark">iq</span>
-                    <span className="card-micro">NFC / IQ 01</span>
-                    <strong className="card-name">YOUR NAME</strong>
-                  </div>
-                </div>
-                <div className="edge" />
-              </div>
-            </div>
-
             {state.sent ? (
               <section className="success" aria-live="polite">
                 <div className="success-mark" aria-hidden="true">✓</div>
                 <h2>Check your inbox.</h2>
                 <p>We sent a secure sign-in link to your email address.</p>
                 <div className="success-actions">
-                  <Link className="text-action" href="/login">Send another link</Link>
+                  <Link className="text-action" href={state.next ? `/login?${new URLSearchParams({ next: state.next })}` : "/login"}>Send another link</Link>
                   {state.next ? <Link className="text-action secondary" href={state.next}>Continue</Link> : null}
                 </div>
               </section>
@@ -79,6 +66,19 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 </div>
               </div>
             )}
+
+            <div className="mobile-card" aria-hidden="true">
+              <div className="card-wrap">
+                <div className="card">
+                  <div className="card-content">
+                    <span className="card-mark">iq</span>
+                    <span className="card-micro">NFC / IQ 01</span>
+                    <strong className="card-name">YOUR NAME</strong>
+                  </div>
+                </div>
+                <div className="edge" />
+              </div>
+            </div>
           </div>
 
           <footer className="foot" aria-label="IQ Card essence">

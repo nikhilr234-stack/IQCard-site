@@ -28,14 +28,17 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
   const [busy, setBusy] = useState(false)
   const [editingDelivery, setEditingDelivery] = useState(false)
   const [message, setMessage] = useState('')
+  const requestStorageKey = `iqcard:order-request:${designId}`
+  const orderIsOpen = Boolean(order && ['pending', 'failed'].includes(order.paymentStatus))
+  const canStartAnother = Boolean(checkoutEnabled && !initialRequestKey && order &&
+    ['paid', 'cancelled', 'refunded'].includes(order.paymentStatus))
   const card = useMemo(() => parseSavedCardDesign({ design_id: designId, payload: order?.cardSnapshot ?? payload }), [designId, order?.cardSnapshot, payload])
 
   useEffect(() => {
-    const keyName = `iqcard:order-request:${designId}`
     let storedKey: string | null = null
-    try { storedKey = sessionStorage.getItem(keyName) } catch {}
+    try { storedKey = sessionStorage.getItem(requestStorageKey) } catch {}
     const key = initialRequestKey ?? (storedKey && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storedKey) ? storedKey : crypto.randomUUID())
-    try { sessionStorage.setItem(keyName, key) } catch {}
+    try { sessionStorage.setItem(requestStorageKey, key) } catch {}
     queueMicrotask(() => setRequestKey(key))
     void fetch(`/api/orders?requestKey=${encodeURIComponent(key)}`, { cache: 'no-store' }).then(async (response) => {
       if (!response.ok) return
@@ -47,7 +50,20 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
         setAddress({ ...emptyAddress, ...result.order.shippingAddress })
       }
     }).catch(() => undefined)
-  }, [designId, initialRequestKey])
+  }, [requestStorageKey, initialRequestKey])
+
+  function startAnotherOrder() {
+    if (!canStartAnother || busy) return
+    const key = crypto.randomUUID()
+    try { sessionStorage.setItem(requestStorageKey, key) } catch {}
+    setRequestKey(key)
+    setOrder(undefined)
+    setPaymentSession(undefined)
+    setEditingDelivery(false)
+    setPhone('')
+    setAddress(emptyAddress)
+    setMessage('New checkout started. Your previous order is unchanged.')
+  }
 
   function updateAddress(field: keyof Address, value: string) {
     setAddress((current) => ({ ...current, [field]: value }))
@@ -55,7 +71,7 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!requestKey || busy) return
+    if (!requestKey || busy || (order && !orderIsOpen) || (!checkoutEnabled && !editingDelivery)) return
     setBusy(true)
     setMessage('Saving your order details…')
     try {
@@ -84,7 +100,7 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
   }
 
   function startPayment() {
-    if (!order || !paymentSession || busy || editingDelivery) return
+    if (!checkoutEnabled || !order || !orderIsOpen || !paymentSession || busy || editingDelivery) return
     const Razorpay = (window as RazorpayWindow).Razorpay
     if (!Razorpay) { setMessage('The payment window is still loading. Wait a moment and try again.'); return }
     const payment = new Razorpay({
@@ -125,12 +141,12 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
         <label>Mobile number<input required type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit Indian number" value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
       </div>
       </fieldset>
-      {order ? <p className={styles.savedAddressNote}>These delivery details are saved with your order. You can correct them before payment.</p> : null}
+      {orderIsOpen ? <p className={styles.savedAddressNote}>These delivery details are saved with your order. You can correct them before payment.</p> : null}
       <p className={styles.countryNote}>Delivery is available to India addresses for this launch.</p>
       {!checkoutEnabled ? <p className={styles.disabledNote}>Checkout is not enabled yet. Your saved card is safe. Delivery details are saved when checkout is enabled and you submit them.</p> : null}
-      {order && ['pending', 'failed'].includes(order.paymentStatus) && !editingDelivery ? <button type="button" className={styles.orderLink} onClick={() => setEditingDelivery(true)}>Correct delivery details</button> : null}
-      {editingDelivery ? <><button type="submit" className={styles.payButton} disabled={busy}>{busy ? 'Saving…' : 'Save corrected delivery details'}</button><button type="button" disabled={busy} onClick={() => { if (order) { setPhone(order.phone); setAddress(order.shippingAddress) }; setEditingDelivery(false) }}>Cancel correction</button></> : !displayedOrder || !paymentSession ? <button className={styles.payButton} disabled={!checkoutEnabled || busy || !requestKey || Boolean(displayedOrder && !['pending', 'failed'].includes(displayedOrder.paymentStatus))}>{busy ? 'Preparing checkout…' : displayedOrder?.paymentStatus === 'failed' ? 'Resume payment' : displayedOrder ? 'Resume checkout' : 'Save details and review total'}</button> : <button type="button" className={styles.payButton} disabled={!checkoutEnabled || busy} onClick={startPayment}>Pay {paise(paymentSession.amountPaise)} securely</button>}
-      {displayedOrder && !['pending', 'failed'].includes(displayedOrder.paymentStatus) ? <Link href={`/dashboard/orders/${encodeURIComponent(displayedOrder.id)}`} className={styles.orderLink}>View order status</Link> : null}
+      {orderIsOpen && !editingDelivery ? <button type="button" className={styles.orderLink} onClick={() => setEditingDelivery(true)}>Correct delivery details</button> : null}
+      {displayedOrder && !orderIsOpen ? (canStartAnother ? <button type="button" className={styles.payButton} disabled={busy} onClick={startAnotherOrder}>Start another order</button> : null) : editingDelivery ? <><button type="submit" className={styles.payButton} disabled={busy}>{busy ? 'Saving…' : 'Save corrected delivery details'}</button><button type="button" disabled={busy} onClick={() => { if (order) { setPhone(order.phone); setAddress(order.shippingAddress) }; setEditingDelivery(false) }}>Cancel correction</button></> : !displayedOrder || !paymentSession ? <button className={styles.payButton} disabled={!checkoutEnabled || busy || !requestKey || Boolean(displayedOrder && !['pending', 'failed'].includes(displayedOrder.paymentStatus))}>{busy ? 'Preparing checkout…' : displayedOrder?.paymentStatus === 'failed' ? 'Resume payment' : displayedOrder ? 'Resume checkout' : 'Save details and review total'}</button> : <button type="button" className={styles.payButton} disabled={!checkoutEnabled || busy} onClick={startPayment}>Pay {paise(paymentSession.amountPaise)} securely</button>}
+      {displayedOrder && !orderIsOpen ? <Link href={`/dashboard/orders/${encodeURIComponent(displayedOrder.id)}`} className={styles.orderLink}>View order status</Link> : null}
       {message ? <p className={styles.formMessage} role="status">{message}</p> : null}
     </form>
     <aside className={styles.summaryPanel}>
@@ -139,7 +155,7 @@ export function CheckoutForm({ designId, payload, checkoutEnabled, shippingPaise
       <p>{card.engravedName}</p>
       <p>{card.finish} finish · {card.backLayout} back</p>
       <div className={styles.priceRows}><span>Card</span><strong>{paise(displayedOrder?.cardSubtotalPaise ?? 79_900)}</strong><span>Delivery</span><strong>{displayedOrder ? paise(displayedOrder.shippingPaise) : shippingPaise === null ? 'Shown before payment' : paise(shippingPaise)}</strong><span>Tax</span><strong>{displayedOrder ? paise(displayedOrder.taxPaise) : taxPaise === null ? 'Shown before payment' : paise(taxPaise)}</strong></div>
-      {displayedOrder ? <div className={styles.totalRow}><span>Total</span><strong>{paise(displayedOrder.totalPaise)}</strong></div> : shippingPaise !== null && taxPaise !== null ? <div className={styles.totalRow}><span>Estimated total</span><strong>{paise(79_900 + shippingPaise + taxPaise)}</strong></div> : <p className={styles.priceNote}>Delivery and tax will be shown before checkout is enabled.</p>}
+      {displayedOrder ? <div className={styles.totalRow}><span>{orderIsOpen ? 'Total' : 'Order total'}</span><strong>{paise(displayedOrder.totalPaise)}</strong></div> : shippingPaise !== null && taxPaise !== null ? <div className={styles.totalRow}><span>Estimated total</span><strong>{paise(79_900 + shippingPaise + taxPaise)}</strong></div> : <p className={styles.priceNote}>Delivery and tax will be shown before checkout is enabled.</p>}
 <p>After payment, confirm your approved public profile as the NFC destination. Production starts after that confirmation.</p>      <p className={styles.orderSaveNote}>{order ? 'Your order details are saved to your account so you can safely resume checkout.' : 'Review your delivery details before saving them with your order.'}</p>
     </aside>
   </div>
