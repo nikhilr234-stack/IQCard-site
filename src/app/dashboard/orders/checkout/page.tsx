@@ -39,7 +39,7 @@ export default async function PaidCardCheckoutPage({ searchParams }: Props) {
     <Link href="/dashboard" className={styles.back}>← Your account</Link>
     <p className={styles.eyebrow}>IQ CARD · CHECKOUT</p>
     <h1>Make it yours.<br />We’ll make it real.</h1>
-    <p className={styles.intro}>Confirm your delivery details for the card you saved. Your card price is ₹799; delivery and tax are shown separately.</p>
+    <p className={styles.intro}>Confirm your delivery details for the card you saved. Your IQ Card costs ₹799. Delivery is not included; we will contact you with a separate shipping quote based on your PIN code.</p>
     {saved ? <CheckoutForm key={existing?.id ?? saved.design_id} designId={saved.design_id} payload={saved.payload} initialRequestKey={existing?.client_request_key} checkoutEnabled={availability.ready} shippingPaise={existing?.shipping_paise ?? (availability.ready ? availability.config.shippingPaise : null)} taxPaise={existing?.tax_paise ?? (availability.ready ? availability.config.taxPaise : null)} /> : <section className={styles.empty}><h2>No saved card found</h2><p>Open the card atelier, save a design, and come back here to finish checkout.</p><Link href="/customize">Open card atelier</Link></section>}
   </main>
 }
