@@ -3,10 +3,10 @@ export const legacyRouteRedirects = [
 ]
 
 // These original public cards predate the account-backed profile system.
-// Rohan now uses his published account-backed profile at the same NFC URL.
+// Rohan and Rajesh now use published account-backed profiles at their original NFC URLs.
 export const foundingProfileSlugs = [
   'infant', 'aadhya', 'prerna', 'hema', 'sharath', 'mithul', 'naveen',
-  'rajesh', 'rakesh', 'ravichandra', 'teju', 'Ashwin',
+  'rakesh', 'ravichandra', 'teju', 'Ashwin',
 ] as const
 
 export const foundingProfileRewrites = foundingProfileSlugs.flatMap((slug) => [
