@@ -4,7 +4,6 @@ import { HOME_CTA_HREF, HOME_NAV_ITEMS, HOME_FAQS } from '@/lib/landing/homepage
 import { CARD_BASE_PRICE } from '@/lib/customizer/card-configuration'
 import { LandingMaterials } from './landing-materials'
 import { ProfileVibes } from './profile-vibes'
-import { FinishPhotography } from './real-card-gallery'
 import styles from './landing-page.module.css'
 
 const price = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(CARD_BASE_PRICE)
@@ -65,18 +64,18 @@ export function LandingPage() {
         </section>
         <section id="iq-customize-tease" className={styles.materialSection} aria-labelledby="materials-heading">
           <div className={`${styles.container} ${styles.materialLayout}`}>
-            <div className={styles.materialIntro}>
-              <h2 id="materials-heading">Feels like you.<br /><span>Before the first tap.</span></h2>
-              <p>Quiet black. Warm walnut. A little terracotta. Find a finish that belongs in your pocket.</p>
-              <FinishPhotography />
-              <a className={styles.textLink} href={HOME_CTA_HREF}>Open the card designer <FiArrowUpRight aria-hidden="true" /></a>
-            </div>
+            <div className={styles.materialIntro}><h2 id="materials-heading">Feels like you.<br /><span>Before the first tap.</span></h2><p>Quiet black. Warm walnut. A little terracotta. Find a finish that belongs in your pocket.</p><p>Twelve finishes. Your name. One unmistakably personal card.</p><a className={styles.textLink} href={HOME_CTA_HREF}>Open the card designer <FiArrowUpRight aria-hidden="true" /></a></div>
             <LandingMaterials />
           </div>
         </section>
         <section id="iq-identity-receive" className={styles.profileSection} aria-labelledby="profile-heading">
           <div className={`${styles.container} ${styles.profileLayout}`}>
             <div className={styles.profileStage}>
+              <div className={styles.profilePair}>
+              <figure className={styles.profilePhysicalCard}>
+                <img src="/homepage/real-cards/wood-grain-card.webp" width={1088} height={612} alt="Physical IQ Card in a dark wood-grain finish, with the logo and name on the left" loading="lazy" decoding="async" />
+                <figcaption>Physical IQ Card</figcaption>
+              </figure>
               <article className={styles.demoProfile} aria-label="Illustrative digital profile">
                 <div className={styles.demoCover}><span>iq</span><span>EXAMPLE PROFILE</span></div>
                 <div className={styles.demoIdentity}><span className={styles.initials} aria-hidden="true">AR</span><h3>Adam Randy</h3><p>Creative Director</p><p>India</p></div>
@@ -84,6 +83,7 @@ export function LandingPage() {
                 <div className={styles.demoLinks}><span>Portfolio <FiArrowUpRight aria-hidden="true" /></span><span>WhatsApp <FiArrowUpRight aria-hidden="true" /></span><span>LinkedIn <FiArrowUpRight aria-hidden="true" /></span></div>
                 <p className={styles.demoUrl}>One link. A fuller introduction.</p>
               </article>
+              </div>
               <span className={styles.profileAnnotation}>This is where the conversation continues.</span>
             </div>
             <div className={styles.profileCopy}><h2 id="profile-heading">The card opens<br />the door.<br /> <span>Your profile<br />does the rest.</span></h2><p>Give someone more than a name and a number. Let them see your work, find the right link and keep your details.</p><ul><li><FiCheck aria-hidden="true" /> Contact details they can save</li><li><FiCheck aria-hidden="true" /> Your portfolio, website and social links</li><li><FiCheck aria-hidden="true" /> A profile you can edit from your dashboard</li><li><FiCheck aria-hidden="true" /> Your own shareable IQ Card URL</li></ul></div>
