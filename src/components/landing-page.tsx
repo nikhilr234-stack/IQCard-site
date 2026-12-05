@@ -4,6 +4,7 @@ import { HOME_CTA_HREF, HOME_NAV_ITEMS, HOME_FAQS } from '@/lib/landing/homepage
 import { CARD_BASE_PRICE } from '@/lib/customizer/card-configuration'
 import { LandingMaterials } from './landing-materials'
 import { ProfileVibes } from './profile-vibes'
+import { RealCardGallery } from './real-card-gallery'
 import styles from './landing-page.module.css'
 
 const price = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(CARD_BASE_PRICE)
@@ -38,6 +39,7 @@ export function LandingPage() {
             <img src="/homepage/Srikanth%20Marble%20Card%20and%20Profile%20Phone.png" alt="Personalised IQ Card beside a phone displaying its connected digital profile" width={1522} height={1033} style={{ width: '100%', height: 'auto' }} />
           </figure>
         </section>
+        <RealCardGallery />
         <section id="how-it-works" className={styles.stepsSection} aria-labelledby="steps-heading">
           <div className={`${styles.container} ${styles.steps}`}>
             <div><h2 id="steps-heading">One card.<br /> Three simple steps.</h2><p>Made for the moment you meet.</p></div>
