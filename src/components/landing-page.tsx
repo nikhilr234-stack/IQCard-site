@@ -52,7 +52,7 @@ export function LandingPage() {
           <div className={styles.sectionHeading}><h2 id="included-heading">A physical card.<br /><span>A profile that stays current.</span></h2><p>A considered object for the first hello. A digital home for everything that comes after.</p></div>
           <div className={styles.includedGrid}>
             <div className={styles.includedCard}>
-              <div className={styles.flatCard} aria-label="Example black IQ Card"><span className={styles.cardMark}>iq</span><strong>Adam Randy</strong><FiRadio aria-hidden="true" /></div>
+              <div className={styles.includedCardPhoto}><img src="/homepage/iq-card-wood.webp" width={1200} height={675} alt="Physical IQ Card in a wood-grain finish, with the IQ logo and Yatish’s name on the left" loading="lazy" decoding="async" /></div>
               <div className={styles.includedCaption}><span>In your pocket</span><h3>Your personalised NFC card</h3><p>Your name, your chosen finish, ready to share your profile when you meet someone.</p></div>
             </div>
             <div className={styles.includedProfile}>
