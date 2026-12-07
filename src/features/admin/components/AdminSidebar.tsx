@@ -2,17 +2,51 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-const items = [['Clients', '◎'], ['Analytics', 'Ⅱ'], ['Templates', '▣'], ['Branding', '◇'], ['Settings', '⚙']] as const
+import { FiActivity, FiGrid, FiPackage, FiPrinter, FiGift, FiUsers } from 'react-icons/fi'
 
-export function AdminSidebar() {
+const destinations = [
+  { href: '#top', label: 'Overview', Icon: FiGrid },
+  { href: '/admin/orders', label: 'Orders', Icon: FiPackage },
+  { href: '#admin-clients', label: 'Clients', Icon: FiUsers },
+  { href: '/admin/gifts/new', label: 'Create a gift', Icon: FiGift },
+  { href: '/admin/print', label: 'Print desk', Icon: FiPrinter },
+  { href: '#admin-analytics', label: 'Analytics', Icon: FiActivity },
+] as const
+
+export type AdminSection = 'overview' | 'clients' | 'analytics'
+
+export const adminSectionByHash: Record<string, AdminSection> = { '#top': 'overview', '#admin-clients': 'clients', '#admin-analytics': 'analytics' }
+
+export function AdminSidebar({ active, onSection }: { active: AdminSection; onSection: (section: AdminSection) => void }) {
   const [notes, setNotes] = useState('')
-
-  useEffect(() => setNotes(window.localStorage.getItem('iq-admin-notes') ?? ''), [])
+  useEffect(() => {
+    try { setNotes(window.localStorage.getItem('iq-admin-notes') ?? '') } catch {}
+  }, [])
 
   function updateNotes(value: string) {
     setNotes(value)
-    window.localStorage.setItem('iq-admin-notes', value)
+    try { window.localStorage.setItem('iq-admin-notes', value) } catch {}
   }
 
-  return <div className="sidebar-inner"><a href="#top" className="iq-wordmark" aria-label="IQ Card admin home">iq</a><span className="sidebar-section-label">ADMIN</span><nav aria-label="Admin navigation" className="admin-nav"><Link href="/admin/print" className="admin-nav__item"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg><span className="admin-nav__label">Print desk</span></Link>{items.map(([label, icon]) => <button className={`admin-nav__item ${label === 'Clients' ? 'is-active' : ''}`} aria-current={label === 'Clients' ? 'page' : undefined} type="button" key={label}><span aria-hidden="true">{icon}</span><span className="admin-nav__label">{label}</span></button>)}</nav><section className="admin-notes"><div><span>PRIVATE NOTES</span><button type="button" aria-label="Clear admin notes" onClick={() => updateNotes('')}>Clear</button></div><textarea aria-label="Admin notes" value={notes} onChange={(event) => updateNotes(event.target.value)} placeholder="Your working notes…&#10;&#10;• What needs attention&#10;• Things to follow up" /></section><div className="sidebar-brand-card" aria-hidden="true"><div>iq</div><strong>Build smarter<br />connections.</strong><small>PHYSICAL IDENTITY FOR A MORE CONNECTED TOMORROW.</small></div><small className="sidebar-copyright">© 2026 IQ Card.</small></div>
+  return <div className="workshop-sidebar">
+    <Link href="/admin" className="workshop-wordmark" aria-label="IQ Card admin home">iq <span>OPERATIONS</span></Link>
+    <nav aria-label="Admin navigation" className="workshop-nav">
+      {destinations.map(({ href, label, Icon }) => {
+        const section = adminSectionByHash[href]
+        return section
+          ? <a key={href} href={href} aria-current={active === section ? 'location' : undefined}
+              onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onSection(section)
+              }}><Icon aria-hidden="true" />{label}</a>
+          : <Link key={href} href={href}><Icon aria-hidden="true" />{label}</Link>
+      })}
+    </nav>
+    <details className="workshop-notes">
+      <summary>Private notes</summary>
+      <div><label htmlFor="workshop-notes">Saved in this browser</label><button type="button" aria-label="Clear admin notes" onClick={() => updateNotes('')}>Clear</button></div>
+      <textarea id="workshop-notes" aria-label="Admin notes" value={notes} onChange={(event) => updateNotes(event.target.value)} placeholder="Things to follow up…" />
+    </details>
+  </div>
 }

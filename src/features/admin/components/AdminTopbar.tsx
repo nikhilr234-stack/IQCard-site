@@ -3,8 +3,25 @@ import { SignOutButton } from '@/components/sign-out-button'
 import type { ClientStatus, DashboardDateRange } from '../types'
 
 const statuses: Array<ClientStatus | 'All'> = ['All', 'Live', 'Review', 'Draft', 'Invited', 'No profile']
-const dateRanges: Array<{ label: string; days: DashboardDateRange }> = [{ label: 'Joined in last 7 days', days: 7 }, { label: 'Joined in last 14 days', days: 14 }, { label: 'Joined in last 30 days', days: 30 }, { label: 'Joined in last 90 days', days: 90 }]
+export type WorkshopDateRange = DashboardDateRange | 'all'
 
-export function AdminTopbar({ query, status, dateRange, onQueryChange, onStatusChange, onDateRangeChange }: { query: string; status: ClientStatus | 'All'; dateRange: DashboardDateRange; onQueryChange: (value: string) => void; onStatusChange: (value: ClientStatus | 'All') => void; onDateRangeChange: (value: DashboardDateRange) => void }) {
-  return <div className="topbar-inner"><label className="global-search"><span aria-hidden="true">⌕</span><span className="sr-only">Search clients</span><input type="search" aria-label="Search clients" placeholder="Search clients by name, email, or segment..." value={query} onChange={(event) => onQueryChange(event.target.value)} /><kbd>⌘ K</kbd></label><div className="topbar-actions"><Link className="personal-dashboard-link" href="/admin/orders">Orders</Link><Link className="personal-dashboard-link" href="/admin/gifts/new">＋ Gift</Link><Link className="personal-dashboard-link" href="/dashboard">Your dashboard</Link><label className="utility-select"><span className="sr-only">Filter by status</span><select aria-label="Filter by status" value={status} onChange={(event) => onStatusChange(event.target.value as ClientStatus | 'All')}>{statuses.map((item) => <option key={item}>{item === 'All' ? 'All clients' : item}</option>)}</select></label><label className="utility-select date-range-select"><span className="sr-only">Client list joining date</span><select aria-label="Date range" value={dateRange} onChange={(event) => onDateRangeChange(Number(event.target.value) as DashboardDateRange)}>{dateRanges.map((item) => <option key={item.days} value={item.days}>{item.label}</option>)}</select></label><button className="notification-button" type="button" aria-label="Notifications">♧</button><button className="account-control" type="button" aria-label="Admin account menu"><span className="account-avatar" aria-hidden="true">A</span><span className="account-details"><strong>Admin</strong><small>Admin account</small></span><span aria-hidden="true">⌄</span></button><SignOutButton /></div></div>
+export function AdminTopbar() {
+  return <div className="workshop-account">
+    <Link href="/dashboard">Your dashboard</Link>
+    <SignOutButton />
+  </div>
+}
+
+export function ClientFilters({ query, status, dateRange, onQueryChange, onStatusChange, onDateRangeChange }: {
+  query: string; status: ClientStatus | 'All'; dateRange: WorkshopDateRange
+  onQueryChange: (value: string) => void; onStatusChange: (value: ClientStatus | 'All') => void
+  onDateRangeChange: (value: WorkshopDateRange) => void
+}) {
+  return <div className="workshop-filters" role="group" aria-label="Client filters">
+    <label>Find a client<input type="search" aria-label="Search clients" placeholder="Name, email, or segment" value={query} onChange={e => onQueryChange(e.target.value)} /></label>
+    <label>Status<select aria-label="Filter by status" value={status} onChange={e => onStatusChange(e.target.value as ClientStatus | 'All')}>{statuses.map(s => <option key={s} value={s}>{s === 'All' ? 'All statuses' : s}</option>)}</select></label>
+    <label>Joined<select aria-label="Date range" value={dateRange} onChange={e => onDateRangeChange(e.target.value === 'all' ? 'all' : Number(e.target.value) as DashboardDateRange)}>
+      <option value="all">Any time</option>{[7, 14, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
+    </select></label>
+  </div>
 }

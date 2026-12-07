@@ -45,6 +45,8 @@ describe('AdminDashboard', () => {
   let stylesheet: HTMLStyleElement
 
   beforeEach(async () => {
+    window.history.replaceState(null, '', window.location.pathname)
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     stylesheet = document.createElement('style')
     stylesheet.textContent = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
     document.head.append(stylesheet)
@@ -62,7 +64,7 @@ describe('AdminDashboard', () => {
   })
 
   it('renders the clients heading, accessible search, and quick insights from clients', () => {
-    expect(host.querySelector('h1')?.textContent).toBe('Clients')
+    expect(host.querySelector('h1')?.textContent).toBe('Operations')
     expect(host.querySelector<HTMLInputElement>('[aria-label="Search clients"]')).not.toBeNull()
     expect(host.textContent).toContain('Quick insights')
   })
@@ -73,12 +75,30 @@ describe('AdminDashboard', () => {
     expect(personalDashboard?.getAttribute('href')).toBe('/dashboard')
   })
 
-  it('offers private studio palettes and applies the selected palette to the admin workspace', async () => {
-    const palette = host.querySelector<HTMLButtonElement>('[aria-label="Use Hot Magenta palette"]')
+  it('puts operational work before clients, with analytics closed by default', () => {
+    const queue = host.querySelector('.workshop-queue')!
+    expect(queue.textContent).toContain('Needs attention')
+    expect(queue.compareDocumentPosition(host.querySelector('#admin-clients')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(host.querySelector('#admin-analytics')?.hasAttribute('hidden')).toBe(true)
+  })
 
-    expect(palette).not.toBeNull()
-    await act(async () => palette!.click())
-    expect(host.querySelector('.iq-admin-dashboard')?.getAttribute('data-theme')).toBe('magenta')
+  it('uses authenticated preview for draft profiles instead of exposing a dead public link', () => {
+    expect(host.querySelector('.client-table-panel a[href="/admin/clients/draft-1/preview"]')?.textContent).toBe('Preview profile')
+    expect(host.querySelector('.client-table-panel a[href="/ada"]')).toBeNull()
+  })
+
+  it('switches views from navigation and restores the active location', async () => {
+    const link = host.querySelector<HTMLAnchorElement>('a[href="#admin-clients"]')!
+    await act(async () => link.click())
+    expect(host.querySelector('#top')?.hasAttribute('hidden')).toBe(true)
+    expect(host.querySelector('#admin-clients')?.hasAttribute('hidden')).toBe(false)
+    expect(link.getAttribute('aria-current')).toBe('location')
+    await act(async () => {
+      window.history.pushState(null, '', '#admin-analytics')
+      window.dispatchEvent(new Event('popstate'))
+    })
+    expect(host.querySelector('#admin-analytics')?.hasAttribute('hidden')).toBe(false)
+    window.history.replaceState(null, '', window.location.pathname)
   })
 
   it('provides a persistent private notes column for the administrator', async () => {
@@ -90,7 +110,7 @@ describe('AdminDashboard', () => {
   })
 
   it('connects the administrator to the fulfillment queue', () => {
-    expect(host.querySelector('.topbar-actions a[href="/admin/orders"]')?.textContent).toBe('Orders')
+    expect(host.querySelector('.workshop-nav a[href="/admin/orders"]')?.textContent).toBe('Orders')
   })
 
   it('lets the administrator sign out to switch accounts', () => {
@@ -98,7 +118,7 @@ describe('AdminDashboard', () => {
     expect(signOut.type).toBe('submit')
     expect(signOut.form?.getAttribute('action')).toBe('/auth/sign-out')
     expect(signOut.form?.method).toBe('post')
-    expect(host.querySelector('.topbar-actions a[href="/admin/gifts/new"]')).not.toBeNull()
+    expect(host.querySelector('.workshop-nav a[href="/admin/gifts/new"]')).not.toBeNull()
   })
 
   it('delegates publishing to the injected action without mutating the client list', async () => {
@@ -215,6 +235,6 @@ describe('AdminDashboard', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
 
     expect(css).toContain('.iq-admin-dashboard .admin-shell__main { width: 100%; max-width: none; margin: 0;')
-    expect(css).toContain('.iq-admin-dashboard .admin-shell { width: 100vw; max-width: none; padding-top: 0;')
+    expect(css).toContain('.operations-main { width:min(100% - 48px,1440px); max-width:none; min-width:0;')
   })
 })

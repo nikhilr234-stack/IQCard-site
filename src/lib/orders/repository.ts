@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { ValidOrderCheckoutRequest } from './checkout-validation'
 import type { ServerOrderPrice } from './pricing'
 import type { RazorpayOrder } from './razorpay'
+import { getWorkshopCounts, type WorkshopOrder } from './workshop'
 
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refund_pending' | 'refunded'
 export type FulfillmentStatus = 'unfulfilled' | 'awaiting_profile' | 'in_production' | 'shipped' | 'delivered' | 'cancelled'
@@ -130,7 +131,18 @@ export async function listAdminOrders(): Promise<OrderRecord[]> {
   return orders
 }
 
-async function attachProfileDestinations(orders: OrderRecord[]) {
+// Fetch only order state for the workshop, not customer details or card snapshots.
+export async function listAdminWorkshopCounts() {
+  const { data, error } = await db().from('paid_orders')
+    .select('payment_status,fulfillment_status,profile_id')
+    .order('created_at', { ascending: false }).limit(100)
+  if (error) fail(error, 'Unable to load workshop counts')
+  const orders = (data ?? []) as WorkshopOrder[]
+  await attachProfileDestinations(orders)
+  return getWorkshopCounts(orders)
+}
+
+async function attachProfileDestinations(orders: Pick<OrderRecord, 'profile_id' | 'profileDestination'>[]) {
   const ids = [...new Set(orders.map((order) => order.profile_id).filter((id): id is string => Boolean(id)))]
   if (!ids.length) return
   const { data, error } = await db().from('profiles').select('id,slug,status').in('id', ids)
