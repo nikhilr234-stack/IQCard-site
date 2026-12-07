@@ -277,3 +277,78 @@
   .workshop-filters label:first-child { grid-column:1 / -1; }
   .iq-workshop .onboarding-form { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Operations redesign: real destinations and three focused views. */
+.iq-operations { background:#edece5; --iq-ink:#191c18; --iq-muted:#565e51; --iq-line:#d9dbd1; --iq-soft:#eef0e7; }
+.iq-operations [hidden] { display:none !important; }
+.operations-header { background:#f6f7f1; border-bottom:1px solid var(--iq-line); }
+.operations-header-inner { position:relative; width:min(100% - 48px,1440px); margin:auto; padding:15px 0; display:flex; justify-content:space-between; gap:14px; align-items:center; }
+.iq-operations .workshop-sidebar { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; }
+.iq-operations .workshop-wordmark { flex-shrink:0; font-size:33px; line-height:1; }
+.iq-operations .workshop-wordmark span { font-size:9px; }
+.iq-operations .workshop-nav { display:flex; flex-wrap:wrap; gap:2px; }
+.iq-operations .workshop-nav a { white-space:nowrap; min-height:44px; font-size:13px; gap:7px; }
+.iq-operations .workshop-nav a[aria-current] { background:#18211b; color:#fafaf3; }
+.iq-operations .workshop-notes { padding:0; border:0; }
+.iq-operations .workshop-notes summary { padding:8px; color:var(--iq-muted); text-decoration:underline; text-underline-offset:3px; }
+.iq-operations .workshop-notes[open] { flex:1 1 100%; }
+.iq-operations .workshop-account { flex-shrink:0; }
+.operations-main { width:min(100% - 48px,1440px); max-width:none; min-width:0; margin:0 auto; padding:32px 0 64px; }
+.operations-overview-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:17px; align-items:stretch; }
+.operations-welcome { position:relative; isolation:isolate; overflow:hidden; min-width:0; min-height:330px; padding:clamp(24px,3.8vw,58px); border-radius:22px; background:#17211b; color:#fafbf3; display:flex; flex-direction:column; justify-content:flex-end; }
+.operations-label { margin:0 0 13px; color:#536151; font-size:11px; font-weight:750; letter-spacing:.16em; }
+.operations-welcome .operations-label { color:#c2d7a1; }
+.operations-welcome h1,.operations-view-heading h1 { margin:0; font-size:clamp(43px,6.5vw,92px); line-height:.94; letter-spacing:-.08em; }
+.operations-welcome>p:not(.operations-label) { max-width:25ch; margin:15px 0 0; color:#d3dccf; font-size:clamp(15px,1.55vw,23px); line-height:1.35; }
+.operations-mark { position:absolute; z-index:-1; pointer-events:none; right:28px; top:-18%; color:#26392c; font-size:clamp(160px,25vw,370px); font-weight:900; letter-spacing:-.16em; line-height:1; }
+.operations-primary { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+.operations-primary :is(a,button) { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 13px; border:1px solid #657264; border-radius:9px; color:#f5f7ed; background:transparent; text-decoration:none; font-size:13px; font-weight:750; }
+.iq-operations .operations-primary a { background:#d6ed88; border-color:#d6ed88; color:#26310a; }
+.operations-primary :is(a,button):hover { text-decoration:underline; }
+.iq-operations .workshop-queue { padding:clamp(17px,2.3vw,28px); border-radius:22px; }
+.iq-operations .workshop-queue-header { gap:8px; }
+.iq-operations .workshop-queue-copy small { color:#50584c; }
+.operations-shortcuts { margin-top:17px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.operations-shortcuts :is(a,button) { width:100%; min-height:69px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:11px; padding:11px 14px; border:1px solid var(--iq-line); border-radius:13px; background:#f8f8f3; color:var(--iq-ink); text-decoration:none; text-align:left; }
+.operations-shortcuts :is(a,button):hover strong { text-decoration:underline; text-underline-offset:3px; }
+.operations-shortcuts span { display:grid; gap:3px; }
+.operations-shortcuts strong { font-size:14px; }
+.operations-shortcuts small { color:var(--iq-muted); font-size:12px; }
+.operations-view-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:flex-end; margin-bottom:24px; }
+.operations-view-heading .primary-button { min-height:44px; display:inline-flex; align-items:center; gap:6px; }
+.iq-operations .workshop-section { scroll-margin-top:18px; }
+@media(max-width:1150px) {
+ .operations-header-inner { align-items:flex-start; }
+ .iq-operations .workshop-sidebar { gap:10px 14px; }
+ .iq-operations .workshop-nav a { padding-inline:8px; }
+}
+@media(max-width:820px) {
+ .operations-header-inner,.operations-main { width:calc(100% - 28px); }
+ .operations-main { padding-top:15px; }
+ .operations-header-inner { flex-wrap:wrap; padding-block:12px; gap:8px; }
+ .iq-operations .workshop-sidebar { width:100%; }
+ .iq-operations .workshop-nav { order:3; width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .iq-operations .workshop-nav a { white-space:normal; font-size:12px; }
+ .iq-operations .workshop-account :is(a,button) { min-height:40px; }
+ .operations-overview-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+ .operations-welcome { min-height:220px; padding:20px; border-radius:15px; }
+ .iq-operations .workshop-queue { border-radius:15px; }
+ .operations-shortcuts { margin-top:12px; gap:8px; }
+ .operations-shortcuts :is(a,button) { padding:9px; grid-template-columns:1fr; gap:5px; }
+ .operations-shortcuts :is(a,button)>svg:last-child { display:none; }
+ .operations-shortcuts small { font-size:11px; }
+}
+@media(max-width:365px) {
+ .operations-primary { margin-top:16px; }
+ .operations-primary :is(a,button) { padding-inline:9px; font-size:12px; }
+}
+.iq-operations .panel { box-shadow:none; }
+.iq-operations .client-table-toolbar { padding:15px 17px; }
+.iq-operations .client-table-toolbar h2 { font-size:19px; }
+.iq-operations .client-table-toolbar p,.iq-operations .table-footer { font-size:12px; }
+.iq-operations .client-table-panel th { font-size:10px; }
+.iq-operations .client-table-panel td,.iq-operations .client-table-panel td select,.iq-operations .row-actions button { font-size:12px; }
+.iq-operations .client-table-panel td { height:54px; }
+.iq-operations .client-table-panel .status-badge { font-size:10px; }
+.iq-operations .table-tools button { min-height:40px; font-size:13px; }
+.iq-operations .table-footer { flex-wrap:wrap; }

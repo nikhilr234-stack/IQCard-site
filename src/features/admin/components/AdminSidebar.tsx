@@ -13,7 +13,11 @@ const destinations = [
   { href: '#admin-analytics', label: 'Analytics', Icon: FiActivity },
 ] as const
 
-export function AdminSidebar() {
+export type AdminSection = 'overview' | 'clients' | 'analytics'
+
+export const adminSectionByHash: Record<string, AdminSection> = { '#top': 'overview', '#admin-clients': 'clients', '#admin-analytics': 'analytics' }
+
+export function AdminSidebar({ active, onSection }: { active: AdminSection; onSection: (section: AdminSection) => void }) {
   const [notes, setNotes] = useState('')
   useEffect(() => {
     try { setNotes(window.localStorage.getItem('iq-admin-notes') ?? '') } catch {}
@@ -25,12 +29,19 @@ export function AdminSidebar() {
   }
 
   return <div className="workshop-sidebar">
-    <Link href="/admin" className="workshop-wordmark" aria-label="IQ Card admin home">iq <span>WORKSHOP</span></Link>
+    <Link href="/admin" className="workshop-wordmark" aria-label="IQ Card admin home">iq <span>OPERATIONS</span></Link>
     <nav aria-label="Admin navigation" className="workshop-nav">
-      {destinations.map(({ href, label, Icon }) => <Link key={href} href={href}
-        onClick={href === '#admin-analytics' ? () => { document.getElementById('admin-analytics')?.setAttribute('open', '') } : undefined}>
-        <Icon aria-hidden="true" />{label}
-      </Link>)}
+      {destinations.map(({ href, label, Icon }) => {
+        const section = adminSectionByHash[href]
+        return section
+          ? <a key={href} href={href} aria-current={active === section ? 'location' : undefined}
+              onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onSection(section)
+              }}><Icon aria-hidden="true" />{label}</a>
+          : <Link key={href} href={href}><Icon aria-hidden="true" />{label}</Link>
+      })}
     </nav>
     <details className="workshop-notes">
       <summary>Private notes</summary>
