@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { requireVerifiedAdminAccount } from '@/lib/auth/account'
 import { parseSavedCardDesign } from '@/lib/dashboard/saved-card'
+import { getWorkshopStage } from '@/lib/orders/workshop'
 import { listAdminOrders } from '@/lib/orders/repository'
 import styles from './orders.module.css'
 
 export const dynamic = 'force-dynamic'
 
 type PageProps = { searchParams: Promise<{ status?: string }> }
-const filters = ['all', 'paid', 'awaiting_profile', 'in_production', 'shipped', 'delivered', 'cancelled'] as const
+const filters = ['all', 'paid', 'awaiting_nfc', 'ready_to_print', 'awaiting_profile', 'in_production', 'shipped', 'delivered', 'cancelled'] as const
 
 function formatINR(paise: number) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(paise / 100)
@@ -30,7 +31,9 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
     ? orders
     : activeFilter === 'paid'
       ? orders.filter((order) => order.payment_status === 'paid')
-      : orders.filter((order) => order.fulfillment_status === activeFilter)
+      : activeFilter === 'awaiting_nfc' || activeFilter === 'ready_to_print' || activeFilter === 'in_production'
+        ? orders.filter((order) => getWorkshopStage(order) === activeFilter)
+        : orders.filter((order) => order.fulfillment_status === activeFilter)
 
   return <main className={styles.page}>
     <header className={styles.header}>
@@ -40,7 +43,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
 
     <nav className={styles.filters} aria-label="Filter orders">
       {filters.map((filter) => <Link key={filter} href={filter === 'all' ? '/admin/orders' : `/admin/orders?status=${filter}`} aria-current={filter === activeFilter ? 'page' : undefined}>
-        {filter === 'all' ? 'All orders' : statusLabel(filter)}
+        {filter === 'all' ? 'All orders' : filter === 'awaiting_nfc' ? 'Needs NFC confirmation' : filter === 'ready_to_print' ? 'Ready to print' : statusLabel(filter)}
       </Link>)}
     </nav>
 

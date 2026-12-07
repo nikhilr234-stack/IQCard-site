@@ -1,6 +1,7 @@
 import { AdminDashboard, type AdminDashboardActions } from '@/features/admin/AdminDashboard'
 import type { OnboardInput } from '@/features/admin/components/AddClientPanel'
-import { requireAdminAccount } from '@/lib/auth/account'
+import { getVerifiedCurrentAccount, requireAdminAccount } from '@/lib/auth/account'
+import { listAdminWorkshopCounts } from '@/lib/orders/repository'
 import { listAdminClients } from '@/lib/admin/repository'
 import { adminActionMessage } from '@/lib/admin/messages'
 import { onboardClient, resendClientInvite, setClientPublicationForClient, updateClientSegment } from '@/app/actions/admin'
@@ -52,8 +53,18 @@ const actions: AdminDashboardActions = {
 
 export default async function AdminPage({ searchParams }: AdminPageProps) {
   const params = await searchParams
-  await requireAdminAccount()
-  const clients = await listAdminClients()
+  const admin = await requireAdminAccount()
+  const [clients, orderCounts] = await Promise.all([
+    listAdminClients(),
+    (async () => {
+      try {
+        const verified = await getVerifiedCurrentAccount()
+        return verified?.role === 'admin' && verified.id === admin.id ? await listAdminWorkshopCounts() : null
+      } catch {
+        return null
+      }
+    })(),
+  ])
 
-  return <AdminDashboard clients={clients} actions={actions} initialNotice={adminActionMessage(params.error) ?? ''} />
+  return <AdminDashboard clients={clients} actions={actions} orderCounts={orderCounts} initialNotice={adminActionMessage(params.error) ?? ''} />
 }
