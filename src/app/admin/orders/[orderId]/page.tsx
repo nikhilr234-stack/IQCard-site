@@ -1,3 +1,4 @@
+import { TrackedCardLink } from '@/features/admin/components/TrackedCardLink'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireVerifiedAdminAccount } from '@/lib/auth/account'
@@ -62,6 +63,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
             ? <><Link href={`/${details.profileDestination.slug}`}>/{details.profileDestination.slug}</Link> · published</>
             : <>/{details.profileDestination.slug} · draft. The customer must publish it before production.</>}
         </p> : <p>The customer has not confirmed a published destination yet.</p>}
+        {order.payment_status === 'paid' && ['unfulfilled', 'awaiting_profile', 'in_production'].includes(order.fulfillment_status) && details.profileDestination?.status === 'published' ? <TrackedCardLink kind="order" id={order.id} /> : null}
       </section>
 
       <section className={styles.panel}>
