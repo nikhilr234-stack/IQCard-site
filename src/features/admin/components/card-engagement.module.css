@@ -26,3 +26,7 @@
 .devices{display:grid;gap:7px;margin:12px 0}
 .devices dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr)}.panel{padding:15px}}
+.total{color:inherit}
+.engagement>div>.note,.engagement>.note{color:var(--iq-muted,#a2a29b)}
+.panel .details table{min-width:0}
+.panel .details th,.panel .details td{height:auto;padding:6px;font-size:.82rem;letter-spacing:normal;text-transform:none}
