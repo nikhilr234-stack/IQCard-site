@@ -1,3 +1,4 @@
+import { getAdminEngagement } from '@/lib/analytics/admin-engagement'
 import { AdminDashboard, type AdminDashboardActions } from '@/features/admin/AdminDashboard'
 import type { OnboardInput } from '@/features/admin/components/AddClientPanel'
 import { getVerifiedCurrentAccount, requireAdminAccount } from '@/lib/auth/account'
@@ -54,17 +55,19 @@ const actions: AdminDashboardActions = {
 export default async function AdminPage({ searchParams }: AdminPageProps) {
   const params = await searchParams
   const admin = await requireAdminAccount()
-  const [clients, orderCounts] = await Promise.all([
+  const [clients, verifiedAdmin] = await Promise.all([
     listAdminClients(),
     (async () => {
       try {
         const verified = await getVerifiedCurrentAccount()
-        return verified?.role === 'admin' && verified.id === admin.id ? await listAdminWorkshopCounts() : null
+        return verified?.role === 'admin' && verified.id === admin.id
       } catch {
-        return null
+        return false
       }
     })(),
   ])
 
-  return <AdminDashboard clients={clients} actions={actions} orderCounts={orderCounts} initialNotice={adminActionMessage(params.error) ?? ''} />
+  const [orderCounts, engagement] = verifiedAdmin ? await Promise.all([listAdminWorkshopCounts().catch(() => null), getAdminEngagement()]) : [null, null]
+
+  return <AdminDashboard engagement={engagement} clients={clients} actions={actions} orderCounts={orderCounts} initialNotice={adminActionMessage(params.error) ?? ''} />
 }
