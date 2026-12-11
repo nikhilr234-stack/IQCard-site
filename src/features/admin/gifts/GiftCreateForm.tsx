@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createGift } from '@/app/actions/gifts'
+import { TrackedCardLink } from '@/features/admin/components/TrackedCardLink'
 
 type Result = { ok: true; name: string; slug: string; profileId: string; url: string } | { ok: false; error: string }
 
@@ -17,8 +18,9 @@ export function GiftCreateForm() {
   }
 
   if (result?.ok) return <section className="gift-success" aria-live="polite">
-    <p className="gift-eyebrow">GIFT READY</p><h1>Gift ready</h1><h2>{result.name}</h2><a href={result.url}>{result.url.replace(/^https?:\/\//, '')}</a>
-    <div className="gift-actions"><button onClick={async () => { await navigator.clipboard.writeText(result.url); setCopied(true) }}>{copied ? 'Copied' : 'Copy URL'}</button><a href={`/${result.slug}`} target="_blank" rel="noreferrer">Open Profile</a><a href={`/admin/gifts/${result.profileId}/edit`}>Add Details</a></div>
+    <p className="gift-eyebrow">GIFT READY</p><h1>Gift ready</h1><h2>{result.name}</h2>
+    <section aria-label="NFC programming"><TrackedCardLink kind="gift" id={result.profileId} /></section>
+    <div className="gift-actions"><button onClick={async () => { await navigator.clipboard.writeText(result.url); setCopied(true) }}>{copied ? 'Profile link copied' : 'Copy profile link'}</button><a href={`/${result.slug}`} target="_blank" rel="noreferrer">Open Profile</a><a href={`/admin/gifts/${result.profileId}/edit`}>Add Details</a></div>
   </section>
 
   return <form action={submit} className="gift-form">

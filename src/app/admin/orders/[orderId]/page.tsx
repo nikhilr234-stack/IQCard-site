@@ -26,6 +26,8 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
   const address = order.shipping_address
   const addressLines = [address.recipientName, address.line1, address.line2, address.locality, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), 'India'].filter(Boolean)
 
+  const canProgramNfc = order.payment_status === 'paid' && ['unfulfilled', 'awaiting_profile', 'in_production'].includes(order.fulfillment_status) && details.profileDestination?.status === 'published'
+
   return <main className={styles.page}>
     <header className={styles.detailHeader}>
       <div><Link href="/admin/orders" className={styles.back}>← Order queue</Link><p className={styles.eyebrow}>ORDER {order.order_number}</p><h1>{card.available ? `${card.material} IQ Card` : 'Physical IQ Card'}</h1><p>{order.design_id} · Created {order.created_at ? new Date(order.created_at).toLocaleString('en-IN') : '—'}</p></div>
@@ -58,12 +60,12 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
 
       <section className={styles.panel}>
         <h2>NFC destination</h2>
+        {canProgramNfc ? <TrackedCardLink kind="order" id={order.id} /> : null}
         {details.profileDestination ? <p>
           {details.profileDestination.status === 'published'
-            ? <><Link href={`/${details.profileDestination.slug}`}>/{details.profileDestination.slug}</Link> · published</>
+            ? <><Link href={`/${details.profileDestination.slug}`}>View published profile</Link>{canProgramNfc ? ' (not for programming)' : null}</>
             : <>/{details.profileDestination.slug} · draft. The customer must publish it before production.</>}
         </p> : <p>The customer has not confirmed a published destination yet.</p>}
-        {order.payment_status === 'paid' && ['unfulfilled', 'awaiting_profile', 'in_production'].includes(order.fulfillment_status) && details.profileDestination?.status === 'published' ? <TrackedCardLink kind="order" id={order.id} /> : null}
       </section>
 
       <section className={styles.panel}>
