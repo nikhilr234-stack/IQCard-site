@@ -1,3 +1,4 @@
+import { OrderSupportLink } from '@/components/order-support-link'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
@@ -39,7 +40,7 @@ export default async function PaidCardCheckoutPage({ searchParams }: Props) {
     <Link href="/dashboard" className={styles.back}>← Your account</Link>
     <p className={styles.eyebrow}>IQ CARD · CHECKOUT</p>
     <h1>Make it yours.<br />We’ll make it real.</h1>
-    <p className={styles.intro}>Confirm your delivery details for the card you saved. Your card costs ₹799. Request a delivery quote for your PIN code and review the full total before paying.</p>
+    <p className={styles.intro}>Confirm your delivery details for the card you saved. Your card costs ₹799. Request a delivery quote for your PIN code and review the full total before paying. <OrderSupportLink /></p>
     {saved ? <CheckoutForm key={existing?.id ?? saved.design_id} designId={saved.design_id} payload={saved.payload} initialRequestKey={existing?.client_request_key} checkoutEnabled={availability.ready} /> : <section className={styles.empty}><h2>No saved card found</h2><p>Open the card atelier, save a design, and come back here to finish checkout.</p><Link href="/customize">Open card atelier</Link></section>}
   </main>
 }

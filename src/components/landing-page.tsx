@@ -1,3 +1,4 @@
+import { OrderSupportLink } from '@/components/order-support-link'
 import Link from 'next/link'
 import { FiArrowDown, FiArrowRight, FiArrowUpRight, FiCheck, FiLink, FiPlus, FiRadio, FiUserPlus } from 'react-icons/fi'
 import { HOME_CTA_HREF, HOME_NAV_ITEMS, HOME_FAQS } from '@/lib/landing/homepage-content'
@@ -104,7 +105,7 @@ export function LandingPage() {
         </section>
         <section id="iq-final-cta" className={styles.closing} aria-labelledby="closing-heading"><div className={styles.container}><p>Your next introduction, considered.</p><h2 id="closing-heading">Make it<br /><span>unmistakably yours.</span></h2><div className={styles.closingActions}><DesignLink light /><span>{price} <i aria-hidden="true">·</i> Your card + digital profile</span></div></div><span className={styles.closingMark} aria-hidden="true">iq</span></section>
       </main>
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>Your introduction, in one tap.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link></nav><small><span>Designed by Nikki · Directed by Ashwin</span><br />A product vision by NRG STUDIO</small></div></footer>
+      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerInner}`}><Link href="/" className={styles.brand} aria-label="IQ Card home">iq</Link><p>Your introduction, in one tap.</p><nav aria-label="Footer navigation">{HOME_NAV_ITEMS.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}<Link href="/login">Log in <FiArrowRight aria-hidden="true" /></Link><OrderSupportLink /></nav><small><span>Designed by Nikki · Directed by Ashwin</span><br />A product vision by NRG STUDIO</small></div></footer>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { OrderSupportLink } from '@/components/order-support-link'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
@@ -30,7 +31,7 @@ export default async function CustomerOrderPage({ params }: Props) {
     {['failed', 'pending'].includes(order.payment_status) ? <Link className={styles.back} href={`/dashboard/orders/checkout?order=${encodeURIComponent(order.id)}`}>{order.payment_status === 'failed' ? 'Try payment again' : 'Review saved checkout'}</Link> : null}
     <div className={styles.grid}>
       <section className={styles.panel}><h2>Payment</h2><dl><div><dt>Status</dt><dd>{order.payment_status.replaceAll('_', ' ')}</dd></div><div><dt>Card</dt><dd>{formatINR(order.card_subtotal_paise)}</dd></div><div><dt>Delivery</dt><dd>{quotePending ? 'Awaiting quote' : formatINR(order.shipping_paise)}</dd></div><div><dt>Tax</dt><dd>{quotePending ? 'Shown with quote' : formatINR(order.tax_paise)}</dd></div><div><dt>Total</dt><dd>{quotePending ? 'Awaiting quote' : formatINR(order.total_paise)}</dd></div></dl></section>
-      <section className={styles.panel}><h2>Delivery details</h2><p>{address.recipientName}<br />{address.line1}{address.line2 ? <><br />{address.line2}</> : null}<br />{address.locality}<br />{address.city}, {address.state} {address.postalCode}<br />India</p><p>{order.phone}</p>{order.tracking_carrier && order.tracking_number ? <p>Tracking: <strong>{order.tracking_carrier}</strong> · {order.tracking_number}</p> : null}</section>
+      <section className={styles.panel}><h2>Delivery details</h2><p>{address.recipientName}<br />{address.line1}{address.line2 ? <><br />{address.line2}</> : null}<br />{address.locality}<br />{address.city}, {address.state} {address.postalCode}<br />India</p><p>{order.phone}</p><OrderSupportLink />{order.tracking_carrier && order.tracking_number ? <p>Tracking: <strong>{order.tracking_carrier}</strong> · {order.tracking_number}</p> : null}</section>
       {order.payment_status === 'paid' ? <section className={styles.panel}><h2>NFC destination</h2>{confirmed ? <p>Your published profile <strong>/{profile?.slug}</strong> is confirmed for this card.</p> : <><p>Submit your digital profile for review. Once IQ Card approves publication, confirm it here. Production starts only after this step. Your payment has already been received; do not pay again.</p><Link href="/dashboard/digital-profile">Review your digital profile</Link><ConfirmProfile orderId={order.id} /></>}</section> : null}
     </div>
   </main>
