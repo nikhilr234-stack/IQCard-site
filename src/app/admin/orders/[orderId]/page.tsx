@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireVerifiedAdminAccount } from '@/lib/auth/account'
 import { parseSavedCardDesign } from '@/lib/dashboard/saved-card'
-import { getAdminOrderDetails } from '@/lib/orders/repository'
+import { getAdminOrderDetails, listAdminOrderEmailStatuses } from '@/lib/orders/repository'
 import { AdminOrderControls } from './controls'
 import styles from '../orders.module.css'
 
@@ -14,6 +14,19 @@ function formatINR(paise: number) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(paise / 100)
 }
 
+const emailLabels: Record<string, string> = {
+  'payment-confirmed': 'Payment confirmation',
+  'fulfillment-shipped': 'Shipping confirmation',
+  'fulfillment-delivered': 'Delivery confirmation',
+}
+
+const emailStatusLabels = {
+  pending: 'Queued',
+  sending: 'Sending',
+  sent: 'Accepted by email provider',
+  failed: 'Failed',
+}
+
 export default async function AdminOrderDetailPage({ params }: PageProps) {
   await requireVerifiedAdminAccount()
   const { orderId } = await params
@@ -22,6 +35,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
   if (!details) notFound()
 
   const { order, events } = details
+  const orderEmails = await listAdminOrderEmailStatuses(order.id)
   const card = parseSavedCardDesign({ design_id: order.design_id, payload: order.card_snapshot })
   const address = order.shipping_address
   const addressLines = [address.recipientName, address.line1, address.line2, address.locality, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), 'India'].filter(Boolean)
@@ -81,6 +95,24 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
       </section>
 
       <AdminOrderControls orderId={order.id} paymentStatus={order.payment_status} fulfillmentStatus={order.fulfillment_status} profileConfirmed={Boolean(order.profile_id && details.profileDestination?.id === order.profile_id && details.profileDestination?.status === 'published')} trackingCarrier={order.tracking_carrier ?? ''} trackingNumber={order.tracking_number ?? ''} />
+
+      <section className={styles.panel}>
+        <h2>Customer emails</h2>
+        {orderEmails === null ? <p>Email status is unavailable.</p> : orderEmails.length ? (
+          <dl className={styles.detailsList}>
+            {orderEmails.map((email) => (
+              <div key={email.event_key}>
+                <dt>{emailLabels[email.event_key] ?? email.event_key.replaceAll('-', ' ')}</dt>
+                <dd>
+                  <span>{emailStatusLabels[email.status]}</span>
+                  <span>{email.attempts} {email.attempts === 1 ? 'attempt' : 'attempts'}</span>
+                  {email.sent_at ? <time dateTime={email.sent_at}>{new Date(email.sent_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</time> : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : <p>No customer emails have been queued for this order.</p>}
+      </section>
 
       <section className={`${styles.panel} ${styles.history}`}>
         <h2>Order history</h2>
