@@ -1,6 +1,6 @@
 import { after, NextResponse } from 'next/server'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
-import { AdminOrderUpdateError, updateAdminOrder } from '@/lib/orders/repository'
+import { AdminOrderUpdateError, publishAdminDeliveryQuote, updateAdminOrder } from '@/lib/orders/repository'
 import { deliverOrderEmailBatch } from '@/lib/orders/email-delivery'
 import { readLimitedRequestBody } from '@/lib/http/read-limited-body'
 
@@ -47,6 +47,26 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { ok: false, code: 'invalid-payload', message: 'Review the order update and try again.' })
 
   const candidate = body as Record<string, unknown>
+  if ('shippingQuotePaise' in candidate) {
+    const amount = candidate.shippingQuotePaise
+    const postalCode = candidate.postalCode
+    if (Object.keys(candidate).length !== 2 || typeof amount !== 'number' || !Number.isSafeInteger(amount) ||
+      amount < 0 || amount > 10_000_000 || typeof postalCode !== 'string' || !/^[1-9][0-9]{5}$/.test(postalCode)) {
+      return json(400, { ok: false, message: 'Enter an amount from ₹0 to ₹1,00,000 and confirm the saved PIN code.' })
+    }
+    try {
+      const published = await publishAdminDeliveryQuote(orderId, account.id, postalCode, amount)
+      if (!published) return json(409, { ok: false, message: 'This order or PIN code has changed. Refresh before quoting.' })
+      after(async () => {
+        try { await deliverOrderEmailBatch(5) }
+        catch { console.error('[admin/orders] quote email delivery deferred', { code: 'email-outbox-unavailable' }) }
+      })
+      return json(200, { ok: true, outcome: 'updated' })
+    } catch {
+      return json(503, { ok: false, message: 'The delivery quote could not be saved. Try again shortly.' })
+    }
+  }
+
   const fulfillmentStatus = typeof candidate.fulfillmentStatus === 'string' && fulfillmentStatuses.has(candidate.fulfillmentStatus)
     ? candidate.fulfillmentStatus as 'in_production' | 'shipped' | 'delivered' | 'cancelled'
     : undefined

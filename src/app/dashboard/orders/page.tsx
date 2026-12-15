@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
+import { isDeliveryQuotePending } from '@/lib/orders/checkout-service'
 import { listOrdersForOwner } from '@/lib/orders/repository'
 import styles from './[orderId]/order.module.css'
 
@@ -21,7 +22,7 @@ export default async function CustomerOrdersPage() {
     {orders.length ? <div className={styles.grid}>{orders.map(order => <article key={order.id} className={styles.panel}>
       <h2>{order.order_number}</h2>
       <p>Design {order.design_id}</p>
-      <dl><div><dt>Payment</dt><dd>{order.payment_status.replaceAll('_', ' ')}</dd></div><div><dt>Delivery</dt><dd>{order.fulfillment_status.replaceAll('_', ' ')}</dd></div><div><dt>Total</dt><dd>{formatINR(order.total_paise)}</dd></div></dl>
+      <dl><div><dt>Payment</dt><dd>{order.payment_status.replaceAll('_', ' ')}</dd></div><div><dt>Delivery</dt><dd>{order.fulfillment_status.replaceAll('_', ' ')}</dd></div><div><dt>Total</dt><dd>{isDeliveryQuotePending(order) ? 'Awaiting quote' : formatINR(order.total_paise)}</dd></div></dl>
       <p><Link href={`/dashboard/orders/${encodeURIComponent(order.id)}`}>View order →</Link></p>
     </article>)}</div> : <section className={styles.panel}><h2>No orders yet</h2><p>Your saved card design is ready to review from checkout. An order appears here after its details are submitted.</p></section>}
   </main>

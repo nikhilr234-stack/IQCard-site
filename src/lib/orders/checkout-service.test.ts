@@ -14,7 +14,7 @@ function dependencies() {
       design_id: request.designId,
       design_payload: { schemaVersion: '1.0', configuration: { material: 'Walnut', identity: { name: 'Test Person', tone: 'dark', composition: 'signature' }, backLayout: 'pure' } },
     })),
-    createOrGetOrder: vi.fn(async (): Promise<CheckoutOrder> => ({ id: 'local-1', order_number: 'IQ-1', owner_id: account.id, client_request_key: request.requestKey, design_id: request.designId, card_snapshot: { schemaVersion: 2, material: 'metal' }, phone: request.phone, shipping_address: request.shippingAddress, currency: 'INR', pricing_version: 'flat-inr-v2', card_subtotal_paise: 79900, shipping_paise: 12500, tax_paise: 0, total_paise: 92400, payment_status: 'pending', fulfillment_status: 'unfulfilled', payment_provider: 'razorpay', gateway_order_id: null })),
+    createOrGetOrder: vi.fn(async (): Promise<CheckoutOrder> => ({ id: 'local-1', order_number: 'IQ-1', owner_id: account.id, client_request_key: request.requestKey, design_id: request.designId, card_snapshot: { schemaVersion: 2, material: 'metal' }, phone: request.phone, shipping_address: request.shippingAddress, currency: 'INR', pricing_version: 'flat-inr-v2', card_subtotal_paise: 79900, shipping_paise: 12500, tax_paise: 0, total_paise: 92400, payment_status: 'pending', fulfillment_status: 'unfulfilled', payment_provider: 'razorpay', gateway_order_id: null, shipping_quoted_at: '2026-12-15T00:00:00Z' })),
     findOrderByRequestKey: vi.fn(async (): Promise<CheckoutOrder | null> => null), findProviderOrder: vi.fn(async (): Promise<ProviderOrder | null> => null),
     createProviderOrder: vi.fn(async () => ({ id: 'order_test123', amount: 92400, currency: 'INR' })),
     attachProviderOrder: vi.fn(async () => true), reserveProviderOrderCreation: vi.fn(async () => true), releaseProviderOrderCreation: vi.fn(async () => undefined),
@@ -22,6 +22,19 @@ function dependencies() {
 }
 
 describe('createOrderCheckout', () => {
+  it('saves an order waiting for its PIN-code quote without starting payment', async () => {
+    const deps = dependencies()
+    deps.createOrGetOrder.mockImplementationOnce(async () => ({
+      ...await dependencies().createOrGetOrder(),
+      shipping_quoted_at: null,
+    }))
+    const result = await createOrderCheckout(account, request, config, deps)
+    expect(result.order.quotePending).toBe(true)
+    expect(result.payment).toBeNull()
+    expect(deps.reserveProviderOrderCreation).not.toHaveBeenCalled()
+    expect(deps.createProviderOrder).not.toHaveBeenCalled()
+  })
+
   it('resumes by request key before reading a possibly edited design', async () => {
     const deps = dependencies()
     deps.findOrderByRequestKey.mockResolvedValueOnce({ id: 'local-1', order_number: 'IQ-1', owner_id: account.id, client_request_key: request.requestKey, design_id: request.designId, card_snapshot: { schemaVersion: 2 }, phone: request.phone, shipping_address: request.shippingAddress, currency: 'INR', pricing_version: 'flat-inr-v2', card_subtotal_paise: 79900, shipping_paise: 12500, tax_paise: 0, total_paise: 92400, payment_status: 'pending', fulfillment_status: 'unfulfilled', payment_provider: 'razorpay', gateway_order_id: 'order_existing' })
@@ -30,7 +43,7 @@ describe('createOrderCheckout', () => {
     const result = await createOrderCheckout(account, request, config, deps as CheckoutDependencies)
 
     expect(deps.getSavedDesign).not.toHaveBeenCalled()
-    expect(result.payment.orderId).toBe('order_existing')
+    expect(result.payment?.orderId).toBe('order_existing')
     expect(result.order.cardSnapshot).toEqual({ schemaVersion: 2 })
   })
 
@@ -51,7 +64,7 @@ describe('createOrderCheckout', () => {
 
     expect(deps.createProviderOrder).not.toHaveBeenCalled()
     expect(deps.attachProviderOrder).toHaveBeenCalledWith('local-1', expect.any(String), expect.objectContaining({ id: 'order_recovered123' }))
-    expect(result.payment.orderId).toBe('order_recovered123')
+    expect(result.payment?.orderId).toBe('order_recovered123')
   })
 
   it('rejects a second concurrent provider-order creation', async () => {

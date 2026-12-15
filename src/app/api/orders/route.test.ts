@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   getVerifiedCurrentAccount: vi.fn(),
   getOrderCheckoutConfig: vi.fn(),
+  getOrderTaxPaise: vi.fn(),
   createOrderCheckout: vi.fn(),
   checkOrderRateLimit: vi.fn(),
 }))
 
 vi.mock('@/lib/auth/account', () => ({ getVerifiedCurrentAccount: mocks.getVerifiedCurrentAccount }))
-vi.mock('@/lib/orders/checkout-config', () => ({ getOrderCheckoutConfig: mocks.getOrderCheckoutConfig }))
+vi.mock('@/lib/orders/checkout-config', () => ({ getOrderCheckoutConfig: mocks.getOrderCheckoutConfig, getOrderTaxPaise: mocks.getOrderTaxPaise }))
 vi.mock('@/lib/orders/checkout-service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/orders/checkout-service')>()
   return { ...actual, createOrderCheckout: mocks.createOrderCheckout }
@@ -45,6 +46,7 @@ function request(body = validBody, origin = 'https://iqcard.in') {
 describe('paid order API', () => {
   beforeEach(() => {
     mocks.getVerifiedCurrentAccount.mockReset().mockResolvedValue({ id: 'owner-1', email: 'owner@example.com', role: 'client' })
+    mocks.getOrderTaxPaise.mockReset().mockReturnValue(0)
     mocks.getOrderCheckoutConfig.mockReset().mockReturnValue({
       ready: true,
       config: { mode: 'test', keyId: 'rzp_test_public', keySecret: 'server-secret', shippingPaise: 12500, taxPaise: 0 },
@@ -84,14 +86,14 @@ describe('paid order API', () => {
     expect(mocks.createOrderCheckout).not.toHaveBeenCalled()
   })
 
-  it('keeps payment unavailable when the sandbox configuration is absent', async () => {
+  it('accepts a quote request with payment configuration disabled', async () => {
     mocks.getOrderCheckoutConfig.mockReturnValue({ ready: false, reason: 'disabled' })
 
     const response = await POST(request())
 
-    expect(response.status).toBe(503)
-    expect(await response.json()).toMatchObject({ code: 'checkout-disabled' })
-    expect(mocks.createOrderCheckout).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    expect(mocks.createOrderCheckout).toHaveBeenCalledWith(expect.any(Object), expect.any(Object),
+      { keyId: null, shippingPaise: 0, taxPaise: 0 }, expect.any(Object))
   })
 
   it('applies the durable per-email and per-IP checkout limit before creating an order', async () => {
@@ -112,7 +114,7 @@ describe('paid order API', () => {
     expect(mocks.createOrderCheckout).toHaveBeenCalledWith(
       { id: 'owner-1', email: 'owner@example.com', role: 'client' },
       expect.objectContaining({ designId: 'IQD-ABC123', phone: '+919000000000' }),
-      expect.objectContaining({ shippingPaise: 12500, taxPaise: 0 }),
+      expect.objectContaining({ shippingPaise: 0, taxPaise: 0 }),
       expect.objectContaining({ getSavedDesign: expect.any(Function), createOrGetOrder: expect.any(Function) }),
     )
     expect(result).toMatchObject({ ok: true, payment: { keyId: 'rzp_test_public' } })

@@ -28,6 +28,7 @@ export type CheckoutOrder = {
   fulfillment_status: string
   payment_provider: string | null
   gateway_order_id: string | null
+  shipping_quoted_at?: string | null
 }
 
 export type ProviderOrder = { id: string; amount: number; currency: string }
@@ -95,10 +96,14 @@ async function providerOrderFor(order: CheckoutOrder, dependencies: CheckoutDepe
   }
 }
 
+export function isDeliveryQuotePending(order: Pick<CheckoutOrder, 'payment_status' | 'gateway_order_id' | 'shipping_quoted_at'>) {
+  return order.payment_status === 'pending' && !order.gateway_order_id && !order.shipping_quoted_at
+}
+
 export async function createOrderCheckout(
   account: { id: string; email: string },
   request: ValidOrderCheckoutRequest,
-  config: { mode: 'test' | 'live'; keyId: string; keySecret: string; shippingPaise: number; taxPaise: number },
+  config: { keyId: string | null; shippingPaise: number; taxPaise: number },
   dependencies: CheckoutDependencies,
 ) {
   // Idempotency is resolved before touching the editable design or address.
@@ -117,18 +122,21 @@ export async function createOrderCheckout(
     if (!isOpen(order)) throw new OrderCheckoutError(409, 'order-not-payable', 'This saved order is no longer available for payment.')
   }
 
-  const provider = await providerOrderFor(order, dependencies)
+  const quotePending = isDeliveryQuotePending(order)
+  const provider = !quotePending && config.keyId ? await providerOrderFor(order, dependencies) : null
   return {
     kind: 'checkout' as const,
     order: {
       id: order.id,
       number: order.order_number,
       paymentStatus: order.payment_status,
+      quotePending,
+      deliveryLocked: Boolean(order.shipping_quoted_at),
       cardSnapshot: order.card_snapshot,
       phone: order.phone,
       shippingAddress: order.shipping_address,
       ...priceFromOrder(order),
     },
-    payment: { keyId: config.keyId, orderId: provider.id, amountPaise: provider.amount, currency: 'INR' as const },
+    payment: provider && config.keyId ? { keyId: config.keyId, orderId: provider.id, amountPaise: provider.amount, currency: 'INR' as const } : null,
   }
 }

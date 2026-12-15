@@ -14,6 +14,7 @@ export function AdminOrderControls({
   profileConfirmed,
   trackingCarrier,
   trackingNumber,
+  quotePostalCode,
 }: {
   orderId: string
   paymentStatus: PaymentStatus
@@ -21,16 +22,18 @@ export function AdminOrderControls({
   profileConfirmed: boolean
   trackingCarrier: string
   trackingNumber: string
+  quotePostalCode?: string
 }) {
   const router = useRouter()
   const [nextStatus, setNextStatus] = useState<FulfillmentStatus | ''>('')
   const [carrier, setCarrier] = useState(trackingCarrier)
   const [tracking, setTracking] = useState(trackingNumber)
+  const [quoteAmount, setQuoteAmount] = useState('')
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
-  async function update(body: Record<string, string>) {
+  async function update(body: Record<string, string | number>) {
     setPending(true)
     setError('')
     setNotice('Saving order update…')
@@ -62,6 +65,15 @@ export function AdminOrderControls({
     })
   }
 
+  function submitQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!quotePostalCode || !/^\d{1,6}(\.\d{1,2})?$/.test(quoteAmount)) {
+      setError('Enter delivery in rupees, with up to two decimal places.')
+      return
+    }
+    void update({ postalCode: quotePostalCode, shippingQuotePaise: Math.round(Number(quoteAmount) * 100) })
+  }
+
   function startRefund() { void update({ paymentStatus: 'refund_pending' }) }
   function finishRefund() { void update({ paymentStatus: 'refunded' }) }
 
@@ -76,7 +88,12 @@ export function AdminOrderControls({
         : []
 
   return <section className={styles.panel} aria-labelledby="fulfillment-controls-title">
-    <h2 id="fulfillment-controls-title">Fulfillment actions</h2>
+    <h2 id="fulfillment-controls-title">Order actions</h2>
+    {quotePostalCode ? <form className={styles.updateForm} onSubmit={submitQuote}>
+      <p>Quote delivery for PIN code <strong>{quotePostalCode}</strong>. The customer sees the updated total before paying.</p>
+      <label>Delivery amount (₹)<input required type="number" min="0" max="100000" step="0.01" value={quoteAmount} onChange={(event) => setQuoteAmount(event.target.value)} /></label>
+      <button type="submit" disabled={pending}>{pending ? 'Publishing…' : 'Publish delivery quote'}</button>
+    </form> : null}
     {paymentStatus === 'paid' && fulfillmentStatus === 'awaiting_profile' && !profileConfirmed ? <p className={styles.controlNote}>Wait for the customer to publish and confirm the NFC destination before production.</p> : null}
     {paymentStatus !== 'paid' && canManageFulfillment && fulfillmentStatus === 'awaiting_profile' ? <p className={styles.controlNote}>Production cannot start after a refund has been requested. Record cancellation if the order will not proceed.</p> : null}
     {paymentStatus === 'refund_pending' && ['in_production', 'shipped'].includes(fulfillmentStatus) ? <p className={styles.controlNote}>Refund status is separate from shipment and delivery tracking.</p> : null}

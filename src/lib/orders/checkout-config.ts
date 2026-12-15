@@ -17,6 +17,10 @@ function paise(value: string | undefined): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null
 }
 
+export function getOrderTaxPaise(environment: Record<string, string | undefined> = process.env): number | null {
+  return paise(environment.IQCARD_TAX_PAISE)
+}
+
 function configuredMode(environment: Record<string, string | undefined>): 'test' | 'live' | null {
   const mode = environment.IQCARD_COMMERCE_MODE
   const key = environment.RAZORPAY_KEY_ID?.trim() ?? ''
@@ -33,7 +37,7 @@ export function getOrderCheckoutConfig(environment: Record<string, string | unde
   const keySecret = environment.RAZORPAY_KEY_SECRET?.trim()
   const webhookSecret = environment.RAZORPAY_WEBHOOK_SECRET?.trim()
   const shippingPaise = paise(environment.IQCARD_SHIPPING_PAISE)
-  const taxPaise = paise(environment.IQCARD_TAX_PAISE)
+  const taxPaise = getOrderTaxPaise(environment)
   if (!keySecret || !webhookSecret || shippingPaise === null || taxPaise === null || !Number.isSafeInteger(79_900 + shippingPaise + taxPaise)) {
     return { ready: false, reason: 'configuration' }
   }

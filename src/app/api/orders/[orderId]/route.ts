@@ -69,6 +69,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) return json(404, { ok: false })
     const order = await getOrderForOwner(orderId, account.id)
     if (!order) return json(404, { ok: false, message: 'Order not found.' })
+    if (order.shipping_quoted_at) return json(409, { ok: false, message: 'This address already has a delivery quote. Open your order to review it.' })
     if (!['pending', 'failed'].includes(order.payment_status) || order.fulfillment_status !== 'unfulfilled') return json(409, { ok: false, message: 'Delivery details can only be corrected before payment.' })
     const raw = await readLimitedRequestBody(request, 16_000)
     if (raw === null) return json(413, { ok: false, message: 'Delivery details are too long.' })

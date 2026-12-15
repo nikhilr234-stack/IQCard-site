@@ -22,6 +22,7 @@ export type OrderRecord = {
   tax_paise: number; total_paise: number; payment_status: PaymentStatus; fulfillment_status: FulfillmentStatus
   payment_provider: string | null; gateway_order_id: string | null; tracking_carrier?: string | null; tracking_number?: string | null
   created_at?: string
+  shipping_quoted_at?: string | null
   profileDestination?: { id: string; slug: string; status: string } | null
 }
 
@@ -71,11 +72,11 @@ export async function getOrderForOwner(orderId: string, ownerId: string): Promis
   return data as OrderRecord | null
 }
 
-export type CustomerOrderSummary = Pick<OrderRecord, 'id' | 'order_number' | 'design_id' | 'payment_status' | 'fulfillment_status' | 'total_paise'>
+export type CustomerOrderSummary = Pick<OrderRecord, 'id' | 'order_number' | 'design_id' | 'payment_status' | 'fulfillment_status' | 'total_paise' | 'gateway_order_id' | 'shipping_quoted_at'>
 
 export async function listOrdersForOwner(ownerId: string): Promise<CustomerOrderSummary[]> {
   const { data, error } = await db().from('paid_orders')
-    .select('id,order_number,design_id,payment_status,fulfillment_status,total_paise')
+    .select('id,order_number,design_id,payment_status,fulfillment_status,total_paise,gateway_order_id,shipping_quoted_at')
     .eq('owner_id', ownerId).order('created_at', { ascending: false }).limit(100)
   if (error) fail(error, 'Unable to load your orders')
   return (data ?? []) as CustomerOrderSummary[]
@@ -181,6 +182,14 @@ export async function listAdminOrderEmailStatuses(orderId: string): Promise<Orde
   return error ? null : (data ?? []) as OrderEmailStatus[]
 }
 
+export async function publishAdminDeliveryQuote(orderId: string, actorId: string, postalCode: string, shippingPaise: number) {
+  const { data, error } = await db().rpc('publish_paid_order_shipping_quote', {
+    p_order_id: orderId, p_actor_id: actorId, p_postal_code: postalCode, p_shipping_paise: shippingPaise,
+  })
+  if (error) fail(error, 'Unable to publish delivery quote')
+  return data === true
+}
+
 export class AdminOrderUpdateError extends Error {
   constructor(readonly code: 'invalid-transition' | 'not-found' | 'forbidden' = 'invalid-transition') { super(code); this.name = 'AdminOrderUpdateError' }
 }
@@ -210,6 +219,7 @@ export async function updateUnpaidDelivery(orderId: string, ownerId: string, inp
     .update({ phone: input.phone, shipping_address: input.shippingAddress, updated_at: new Date().toISOString() })
     .eq('id', orderId).eq('owner_id', ownerId)
     .in('payment_status', ['pending', 'failed']).eq('fulfillment_status', 'unfulfilled')
+    .is('shipping_quoted_at', null)
     .select('phone,shipping_address').maybeSingle()
   if (error) fail(error, 'Unable to correct delivery details')
   return data as { phone: string; shipping_address: ValidOrderCheckoutRequest['shippingAddress'] } | null

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireVerifiedAdminAccount } from '@/lib/auth/account'
 import { parseSavedCardDesign } from '@/lib/dashboard/saved-card'
+import { isDeliveryQuotePending } from '@/lib/orders/checkout-service'
 import { getAdminOrderDetails, listAdminOrderEmailStatuses } from '@/lib/orders/repository'
 import { AdminOrderControls } from './controls'
 import styles from '../orders.module.css'
@@ -15,6 +16,7 @@ function formatINR(paise: number) {
 }
 
 const emailLabels: Record<string, string> = {
+  'delivery-quoted': 'Delivery quote',
   'payment-confirmed': 'Payment confirmation',
   'fulfillment-shipped': 'Shipping confirmation',
   'fulfillment-delivered': 'Delivery confirmation',
@@ -38,6 +40,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
   const orderEmails = await listAdminOrderEmailStatuses(order.id)
   const card = parseSavedCardDesign({ design_id: order.design_id, payload: order.card_snapshot })
   const address = order.shipping_address
+  const quotePending = isDeliveryQuotePending(order)
   const addressLines = [address.recipientName, address.line1, address.line2, address.locality, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), 'India'].filter(Boolean)
 
   const canProgramNfc = order.payment_status === 'paid' && ['unfulfilled', 'awaiting_profile', 'in_production'].includes(order.fulfillment_status) && details.profileDestination?.status === 'published'
@@ -86,15 +89,15 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
         <h2>Payment breakdown</h2>
         <dl className={styles.priceList}>
           <div><dt>Card subtotal</dt><dd>{formatINR(order.card_subtotal_paise)}</dd></div>
-          <div><dt>Delivery</dt><dd>{formatINR(order.shipping_paise)}</dd></div>
+          <div><dt>Delivery</dt><dd>{quotePending ? 'Awaiting quote' : formatINR(order.shipping_paise)}</dd></div>
           <div><dt>Tax</dt><dd>{formatINR(order.tax_paise)}</dd></div>
-          <div className={styles.total}><dt>Total · {order.currency ?? 'INR'}</dt><dd>{formatINR(order.total_paise)}</dd></div>
+          <div className={styles.total}><dt>Total · {order.currency ?? 'INR'}</dt><dd>{quotePending ? 'Awaiting quote' : formatINR(order.total_paise)}</dd></div>
           <div><dt>Provider</dt><dd>{order.payment_provider ?? 'Not started'}</dd></div>
           <div><dt>Provider order</dt><dd>{order.gateway_order_id ?? '—'}</dd></div>
         </dl>
       </section>
 
-      <AdminOrderControls orderId={order.id} paymentStatus={order.payment_status} fulfillmentStatus={order.fulfillment_status} profileConfirmed={Boolean(order.profile_id && details.profileDestination?.id === order.profile_id && details.profileDestination?.status === 'published')} trackingCarrier={order.tracking_carrier ?? ''} trackingNumber={order.tracking_number ?? ''} />
+      <AdminOrderControls orderId={order.id} paymentStatus={order.payment_status} fulfillmentStatus={order.fulfillment_status} profileConfirmed={Boolean(order.profile_id && details.profileDestination?.id === order.profile_id && details.profileDestination?.status === 'published')} trackingCarrier={order.tracking_carrier ?? ''} trackingNumber={order.tracking_number ?? ''} quotePostalCode={quotePending ? address.postalCode : undefined} />
 
       <section className={styles.panel}>
         <h2>Customer emails</h2>

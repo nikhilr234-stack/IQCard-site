@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getVerifiedCurrentAccount } from '@/lib/auth/account'
-import { getOrderCheckoutConfig } from '@/lib/orders/checkout-config'
-import { createOrderCheckout, OrderCheckoutError } from '@/lib/orders/checkout-service'
+import { getOrderCheckoutConfig, getOrderTaxPaise } from '@/lib/orders/checkout-config'
+import { createOrderCheckout, isDeliveryQuotePending, OrderCheckoutError } from '@/lib/orders/checkout-service'
 import { validateOrderCheckoutRequest } from '@/lib/orders/checkout-validation'
 import { attachRazorpayOrder, createOrGetPendingOrder, getClaimedSavedDesign, getOrderByRequestKeyForOwner, releaseRazorpayOrderCreation, reserveRazorpayOrderCreation } from '@/lib/orders/repository'
 import { createRazorpayOrder, findRazorpayOrderByReceipt } from '@/lib/orders/razorpay'
@@ -46,6 +46,8 @@ export async function GET(request: Request) {
         phone: order.phone,
         shippingAddress: order.shipping_address,
         paymentStatus: order.payment_status,
+        quotePending: isDeliveryQuotePending(order),
+        deliveryLocked: Boolean(order.shipping_quoted_at),
         fulfillmentStatus: order.fulfillment_status,
         cardSubtotalPaise: order.card_subtotal_paise,
         shippingPaise: order.shipping_paise,
@@ -75,15 +77,8 @@ export async function POST(request: Request) {
   if (!account) return jsonError(401, 'sign-in-required', 'Sign in with your verified email to continue.')
 
   const availability = getOrderCheckoutConfig()
-  if (!availability.ready) {
-    console.warn('[orders] checkout configuration gate', { reason: availability.reason })
-    const disabled = availability.reason === 'disabled' || availability.reason === 'sandbox-only' || availability.reason === 'preview-only'
-    return jsonError(
-      503,
-      disabled ? 'checkout-disabled' : 'checkout-unavailable',
-      disabled ? 'Checkout is not enabled yet. Your saved card design is safe.' : 'Checkout is temporarily unavailable.',
-    )
-  }
+  const taxPaise = getOrderTaxPaise()
+  if (taxPaise === null) return jsonError(503, 'checkout-unavailable', 'Delivery quotes are temporarily unavailable.')
 
   try {
     const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? ''
@@ -117,7 +112,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await createOrderCheckout(account, validation.value, availability.config, {
+    const result = await createOrderCheckout(account, validation.value, {
+      keyId: availability.ready ? availability.config.keyId : null,
+      shippingPaise: 0,
+      taxPaise,
+    }, {
       getSavedDesign: getClaimedSavedDesign,
       createOrGetOrder: createOrGetPendingOrder,
       findOrderByRequestKey: getOrderByRequestKeyForOwner,
