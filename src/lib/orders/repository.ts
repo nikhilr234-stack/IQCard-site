@@ -166,6 +166,21 @@ export async function getAdminOrderDetails(orderId: string): Promise<{ order: Or
   return { order: order as OrderRecord, events: (events ?? []) as OrderStatusEvent[], profileDestination }
 }
 
+type OrderEmailStatus = {
+  event_key: string
+  status: 'pending' | 'sending' | 'sent' | 'failed'
+  attempts: number
+  sent_at: string | null
+}
+
+export async function listAdminOrderEmailStatuses(orderId: string): Promise<OrderEmailStatus[] | null> {
+  const { data, error } = await db().from('paid_order_email_outbox')
+    .select('event_key,status,attempts,sent_at')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: true })
+  return error ? null : (data ?? []) as OrderEmailStatus[]
+}
+
 export class AdminOrderUpdateError extends Error {
   constructor(readonly code: 'invalid-transition' | 'not-found' | 'forbidden' = 'invalid-transition') { super(code); this.name = 'AdminOrderUpdateError' }
 }
